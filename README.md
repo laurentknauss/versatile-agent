@@ -7,10 +7,12 @@
 [![Generative UI](https://img.shields.io/badge/generative--UI-4%20rendus-8b5cf6)](assistant-ui/app/toolkit.tsx)
 [![createAgent v1](https://img.shields.io/badge/LangGraph-v1%20createAgent-brightgreen)](https://github.com/laurentknauss/versatile-agent/tree/main)
 [![pnpm](https://img.shields.io/badge/pnpm-12.3-F69220?logo=pnpm)](https://pnpm.io/)
-[![Tests](https://img.shields.io/badge/tests-158%20passing-success)](src/tools/__tests__)
+[![Tests](https://img.shields.io/badge/tests-156%20passing-success)](src/tools/__tests__)
 [![License](https://img.shields.io/badge/license-MIT-green)](package.json)
 
-> **Monorepo frontend + backend : agent LangGraph v1 (`createAgent`, 17 outils, mémoire long terme, `Generative UI` — une carte par outil rendu) et landing page ChatGPT-like (assistant-ui + Next.js 16) — streaming, historique des conversations, 158 tests Vitest, pnpm.**
+> **En clair : vous discutez avec un agent qui répond en français en allant chercher l'information là où elle se trouve — météo, crypto, cinéma, vols, recherche web, votre compte Stripe, vos PDF importés — et qui se souvient de vous d'une conversation à l'autre. Certains outils dessinent leur propre carte dans le fil plutôt que d'afficher du texte brut.**
+>
+> Sous le capot : monorepo frontend + backend — agent LangGraph v1 (`createAgent`, 17 outils) et interface de chat ChatGPT-like (assistant-ui + Next.js 16) : streaming, historique des conversations, 156 tests Vitest, pnpm.
 
 _Generative UI — un rendu dédié par outil (démo vidéo, 25 s) :_
 
@@ -46,7 +48,7 @@ La migration s'est faite dans ce sens : **la v1 est passée en production sur `m
 | **🎬 Cinéma**             | Recherche dans la base TMDB — titre, date de sortie, note, résumé localisé, URL d'affiche                                                                                                                                          |
 | **🔍 Recherche web**      | Recherche web via Tavily                                                                                                                                                                                                           |
 | **💳 Stripe**             | Compte, solde, clients, paiements (API Stripe)                                                                                                                                                                                     |
-| **📄 Documents**          | Lecture PDF par URL ou fichier local (racines autorisées, plafond de taille, recherche par mot-clé avec contexte)                                                                                                                  |
+| **📄 Documents**          | Lecture des PDF **importés dans la conversation** (bouton « + » du composeur) : texte intégral ou pages choisies, recherche d'un mot-clé avec son contexte                                                                         |
 | **🧮 Utilitaires**        | Heure locale courante, nombre aléatoire dans un intervalle                                                                                                                                                                         |
 | **🧠 Mémoire long terme** | `saveMemory` / `recallMemories` via le `store` LangGraph (`MongoDBStore`), namespace `memories/<userId>`                                                                                                                           |
 | **⏱️ Résilience réseau**  | Échéance sur **chaque** appel sortant : 15 s par requête HTTP, 10 s × 1 retry pour Stripe, 5 s / 20 s pour MongoDB                                                                                                                 |
@@ -84,7 +86,7 @@ versatile-agent/
 │       ├── memoryTools.ts    ← Mémoire long terme (saveMemory, recallMemories)
 │       ├── currentTimeTool.ts
 │       ├── randomNumberTool.ts ← Nombre aléatoire dans un intervalle
-│       ├── __tests__/        ← 158 tests Vitest (10 fichiers, fixtures/)
+│       ├── __tests__/        ← 156 tests Vitest (10 fichiers, fixtures/)
 │       └── types/            ← Types par outil (gecko, weather, movie, stripe, pdf, common)
 ├── assistant-ui/             ← Frontend Next.js 16 + assistant-ui
 │   ├── app/
@@ -124,13 +126,12 @@ Utilisateur → assistant-ui (Next.js 16) → proxy API → LangGraph · createA
 
 ### Sorties structurées
 
-La plupart des outils renvoient un **objet structuré** plutôt qu'une chaîne formatée : le modèle
-interprète les données sans avoir à les parser, ce qui réduit les hallucinations. LangGraph convertit
-l'objet en JSON dans le `ToolNode` (`JSON.stringify`) — aucun formatage manuel.
-
+Chaque outil renvoie des **données structurées** plutôt qu'un texte déjà mis en forme : le modèle
+interprète les valeurs directement, sans avoir à les découper, ce qui réduit les erreurs de lecture.
 Deux exceptions assumées : `stripeTool` renvoie un rapport texte prêt à lire, et `pdfReader` un objet
-`{ success, totalPages, text, matches }`. En cas d'erreur « métier » (ville inconnue, titre introuvable,
-clé invalide), les outils renvoient un **message court** au modèle au lieu de lever une exception.
+`{ success, totalPages, text, matches }`. Quand un outil rencontre un problème métier (ville inconnue,
+titre introuvable, clé invalide), il renvoie une **phrase courte** au modèle au lieu de lever une
+exception — le tour d'agent continue.
 
 **Exemple — `weatherTool` :**
 
@@ -154,40 +155,8 @@ clé invalide), les outils renvoient un **message court** au modèle au lieu de 
 }
 ```
 
-**Exemple — `coinGeckoPrice` / `coinGeckoMarket` :**
-
-```typescript
-{ type: "crypto_prices", vsCurrencies: "usd,eur",
-  prices: [{ coinId: "bitcoin", name: "BITCOIN", price_usd: 65000, price_eur: 59000, marketCap: 1270000000000, volume24h: 28000000000, change24hPercent: 2.5 }] }
-
-{ type: "crypto_market_data", currency: "usd", category: "decentralized-finance-defi", page: 1, perPage: 10,
-  coins: [{ rank: 1, coinId: "bitcoin", symbol: "BTC", name: "Bitcoin", currentPrice: 65000, marketCap: 1270000000000, volume24h: 28000000000, change24hPercent: 2.5, circulatingSupply: 19000000 }] }
-```
-
-**Exemple — `tmdbSearch` :**
-
-```typescript
-{
-  type: "movie_search",
-  query: "Dune",
-  page: 1,
-  totalResults: 15,
-  results: [
-    {
-      tmdbId: 438631,
-      title: "Dune",
-      originalTitle: "Dune",
-      originalLanguage: "en",
-      releaseDate: "2021-09-15",
-      voteAverage: 7.9,
-      voteCount: 12874,
-      popularity: 91.4,
-      overview: "Paul Atréides, héritier d'une grande maison…",
-      posterUrl: "https://image.tmdb.org/t/p/w500/….jpg",
-    },
-  ],
-}
-```
+Les autres outils renvoient la même forme : un objet nommé par son type (`crypto_prices`,
+`movie_search`…), prêt à interpréter — jamais une chaîne de caractères à découper.
 
 ---
 
@@ -292,49 +261,36 @@ pnpm dev:frontend     # Next.js seul    → http://localhost:3000 (Chat UI)
 
 **Optionnelles — réglages fins**
 
-| Variable                                                        | Défaut       | Effet                                                                                   |
-| --------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------- |
-| `*_FETCH_TIMEOUT_MS`                                            | `15000`      | Échéance par requête : `COINGECKO_`, `TMDB_`, `OPENWEATHERMAP_`, `PDF_FETCH_TIMEOUT_MS` |
-| `STRIPE_TIMEOUT_MS`                                             | `10000`      | Échéance par tentative Stripe (défaut SDK : 80 000)                                     |
-| `STRIPE_MAX_RETRIES`                                            | `1`          | Retries réseau Stripe (défaut SDK : 2)                                                  |
-| `MONGODB_TIMEOUT_MS`                                            | `5000`       | `serverSelectionTimeoutMS` / `connectTimeoutMS` (défaut driver : 30 000)                |
-| `MONGODB_SOCKET_TIMEOUT_MS`                                     | `20000`      | `socketTimeoutMS` (défaut driver : 0 = jamais)                                          |
-| `PDF_MAX_BYTES`                                                 | `26214400`   | Taille maximale d'un PDF accepté                                                        |
-| `PDF_MAX_CHARS`                                                 | `40000`      | Caractères rendus au modèle                                                             |
-| `PDF_ALLOWED_DIRS`                                              | cwd + `/tmp` | Racines autorisées pour la lecture locale                                               |
-| `LANGSMITH_TRACING` / `LANGSMITH_API_KEY` / `LANGSMITH_PROJECT` | —            | Tracing LangSmith                                                                       |
+| Variable                                                        | Défaut         | Effet                                                                    |
+| --------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------ |
+| `*_FETCH_TIMEOUT_MS`                                            | `15000`        | Échéance par requête : `COINGECKO_`, `TMDB_`, `OPENWEATHERMAP_`          |
+| `STRIPE_TIMEOUT_MS`                                             | `10000`        | Échéance par tentative Stripe (défaut SDK : 80 000)                      |
+| `STRIPE_MAX_RETRIES`                                            | `1`            | Retries réseau Stripe (défaut SDK : 2)                                   |
+| `MONGODB_TIMEOUT_MS`                                            | `5000`         | `serverSelectionTimeoutMS` / `connectTimeoutMS` (défaut driver : 30 000) |
+| `MONGODB_SOCKET_TIMEOUT_MS`                                     | `20000`        | `socketTimeoutMS` (défaut driver : 0 = jamais)                           |
+| `PDF_UPLOAD_DIR`                                                | `data/uploads` | Dossier des documents importés — le seul que `readPdf` sait lire         |
+| `PDF_MAX_BYTES`                                                 | `26214400`     | Taille maximale d'un PDF accepté                                         |
+| `PDF_MAX_CHARS`                                                 | `40000`        | Caractères rendus au modèle                                              |
+| `LANGSMITH_TRACING` / `LANGSMITH_API_KEY` / `LANGSMITH_PROJECT` | —              | Tracing LangSmith                                                        |
 
 ---
 
 ## ⏱️ Bornes réseau
 
-Aucun appel sortant ne part sans échéance : une socket muette bloquerait le tour d'agent indéfiniment,
-sans message, sans erreur et sans log. Les outils HTTP partagent le même patron :
+Aucun appel sortant ne part sans échéance : une socket muette bloquerait le tour d'agent
+indéfiniment, sans message, sans erreur et sans log. Chaque outil HTTP applique donc un délai
+maximal (15 s par défaut, réglable par variable d'environnement) et, le délai dépassé, renvoie une
+phrase claire au modèle au lieu d'une erreur d'abandon illisible.
 
-```ts
-const FETCH_TIMEOUT_MS = Number(process.env.TMDB_FETCH_TIMEOUT_MS ?? 15_000);
-
-try {
-  return await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-} catch (error) {
-  // node-fetch remonte un signal expiré en AbortError, pas en TimeoutError
-  const expired =
-    error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
-  if (expired) throw new Error(`TMDB did not respond within ${FETCH_TIMEOUT_MS} ms.`);
-  throw error;
-}
-```
-
-| Appelant                     | Client                  | Échéance                                     |
-| ---------------------------- | ----------------------- | -------------------------------------------- |
-| `geckoTool` (2 appels)       | `node-fetch`            | 15 s — `COINGECKO_FETCH_TIMEOUT_MS`          |
-| `movieTool` (1 appel)        | `node-fetch`            | 15 s — `TMDB_FETCH_TIMEOUT_MS`               |
-| `weatherTool` (1 appel)      | `node-fetch`            | 15 s — `OPENWEATHERMAP_FETCH_TIMEOUT_MS`     |
-| `pdfReader` (téléchargement) | `node-fetch`            | 15 s — `PDF_FETCH_TIMEOUT_MS`                |
-| `stripeTool` (4 outils)      | SDK Stripe              | 10 s × 1 retry — `STRIPE_*`                  |
-| `agentWithTools` (store)     | driver MongoDB          | 5 s selection/connect, 20 s socket           |
-| `agentWithTools` (LLM)       | SDK `openai` (DeepSeek) | 10 min (défaut du SDK, non surchargé)        |
-| `tavilyTool`                 | `fetch` interne du SDK  | — (le SDK n'expose aucun réglage d'échéance) |
+| Appelant                 | Client                  | Échéance                                     |
+| ------------------------ | ----------------------- | -------------------------------------------- |
+| `geckoTool` (2 appels)   | `node-fetch`            | 15 s — `COINGECKO_FETCH_TIMEOUT_MS`          |
+| `movieTool` (1 appel)    | `node-fetch`            | 15 s — `TMDB_FETCH_TIMEOUT_MS`               |
+| `weatherTool` (1 appel)  | `node-fetch`            | 15 s — `OPENWEATHERMAP_FETCH_TIMEOUT_MS`     |
+| `stripeTool` (4 outils)  | SDK Stripe              | 10 s × 1 retry — `STRIPE_*`                  |
+| `agentWithTools` (store) | driver MongoDB          | 5 s selection/connect, 20 s socket           |
+| `agentWithTools` (LLM)   | SDK `openai` (DeepSeek) | 10 min (défaut du SDK, non surchargé)        |
+| `tavilyTool`             | `fetch` interne du SDK  | — (le SDK n'expose aucun réglage d'échéance) |
 
 Le driver MongoDB refuse un doublon d'option dans la chaîne de connexion : `applyMongoTimeouts()`
 (`src/agentWithTools.ts`) n'ajoute que les options absentes, pour qu'une valeur explicite dans
@@ -346,21 +302,21 @@ Le driver MongoDB refuse un doublon d'option dans la chaîne de connexion : `app
 
 17 outils sont exposés au graphe (`ALL_TOOLS_LIST` dans `src/tools/tools.ts`) :
 
-| Outil                                                                                       | Description                                                                                                   | Source         |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------- |
-| `tavilySearch`                                                                              | Recherche web                                                                                                 | Tavily API     |
-| `openWeatherMap`                                                                            | Prévisions enrichies (vent, humidité, pluie, ressenti, probabilité)                                           | OpenWeatherMap |
-| `coinGeckoPrice`                                                                            | Prix crypto structurés (multi-devises, market cap, volume, variation 24 h)                                    | CoinGecko      |
-| `coinGeckoMarket`                                                                           | Market data (cap, volume, rang, filtres catégorie / IDs, pagination)                                          | CoinGecko      |
-| `tmdbSearch`                                                                                | Recherche de films : date de sortie, note, résumé localisé, affiche                                           | TMDB           |
-| `flightTracker`                                                                             | Suivi d'un vol en temps réel par n° IATA : statut, horaires, retard, terminal, porte, position live, appareil | AirLabs        |
-| `airportBoard`                                                                              | Départs ou arrivées d'un aéroport : mouvements, codeshares fusionnés, heure locale                            | AirLabs        |
-| `aviationLookup`                                                                            | Résout un nom de ville ou de compagnie en codes IATA / ICAO avant les deux autres                             | AirLabs        |
-| `stripeAccountInfo` / `stripeCustomersList` / `stripeCreateCustomer` / `stripeRecentEvents` | Compte, solde, clients, paiements                                                                             | Stripe API     |
-| `readPdf`                                                                                   | Extraction de texte PDF (URL ou fichier local), recherche par mot-clé                                         | `unpdf`        |
-| `saveMemory` / `recallMemories`                                                             | Mémoire long terme par utilisateur                                                                            | MongoDB store  |
-| `currentTime`                                                                               | Heure locale `HH:MM:SS`                                                                                       | Interne        |
-| `randomNumber`                                                                              | Nombre aléatoire dans un intervalle                                                                           | Interne        |
+| Outil                                                                                       | Description                                                                                                                    | Source         |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| `tavilySearch`                                                                              | Recherche web                                                                                                                  | Tavily API     |
+| `openWeatherMap`                                                                            | Prévisions enrichies (vent, humidité, pluie, ressenti, probabilité)                                                            | OpenWeatherMap |
+| `coinGeckoPrice`                                                                            | Prix crypto structurés (multi-devises, market cap, volume, variation 24 h)                                                     | CoinGecko      |
+| `coinGeckoMarket`                                                                           | Market data (cap, volume, rang, filtres catégorie / IDs, pagination)                                                           | CoinGecko      |
+| `tmdbSearch`                                                                                | Recherche de films : date de sortie, note, résumé localisé, affiche                                                            | TMDB           |
+| `flightTracker`                                                                             | Suivi d'un vol en temps réel par n° IATA : statut, horaires, retard, terminal, porte, position live, appareil                  | AirLabs        |
+| `airportBoard`                                                                              | Départs ou arrivées d'un aéroport : mouvements, codeshares fusionnés, heure locale                                             | AirLabs        |
+| `aviationLookup`                                                                            | Résout un nom de ville ou de compagnie en codes IATA / ICAO avant les deux autres                                              | AirLabs        |
+| `stripeAccountInfo` / `stripeCustomersList` / `stripeCreateCustomer` / `stripeRecentEvents` | Compte, solde, clients, paiements                                                                                              | Stripe API     |
+| `readPdf`                                                                                   | Texte des PDF importés dans la conversation (identifiant de document, jamais un chemin), pages choisies, recherche par mot-clé | `unpdf`        |
+| `saveMemory` / `recallMemories`                                                             | Mémoire long terme par utilisateur                                                                                             | MongoDB store  |
+| `currentTime`                                                                               | Heure locale `HH:MM:SS`                                                                                                        | Interne        |
+| `randomNumber`                                                                              | Nombre aléatoire dans un intervalle                                                                                            | Interne        |
 
 ### 💬 Exemples de requêtes
 
@@ -435,7 +391,7 @@ déclenche `recallMemories` et répond depuis la base.
 | `pnpm lint`                              | ESLint                                             |
 | `pnpm format`                            | Prettier                                           |
 | `pnpm lint:fix`                          | ESLint avec auto-fix                               |
-| `pnpm test`                              | Tests Vitest (158 tests, 10 fichiers)              |
+| `pnpm test`                              | Tests Vitest (156 tests, 10 fichiers)              |
 | `pnpm test:watch`                        | Tests en mode watch                                |
 
 Les tests d'intégration réseaux (ex. `pdfReader.real.test.ts`) se **sautent proprement** quand leur

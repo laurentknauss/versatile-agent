@@ -5,10 +5,11 @@ import { type NextRequest, NextResponse } from 'next/server';
 // Route statique : elle a la priorité sur le proxy catch-all `api/[..._path]`.
 export const runtime = 'nodejs';
 
-// Le graphe LangGraph tourne depuis la racine du monorepo (voir langgraph.json),
-// c'est donc SA racine de travail qui définit les chemins autorisés par readPdf.
-// On écrit un cran au-dessus de assistant-ui/ : ./data/uploads/ est à la fois
-// dans le cwd du backend et déjà couvert par le `*.pdf` du .gitignore.
+// Le graphe LangGraph tourne depuis la racine du monorepo (voir langgraph.json) et lit les
+// documents depuis SON dossier d'uploads (src/tools/pdfReader.ts, même PDF_UPLOAD_DIR).
+// On écrit un cran au-dessus de assistant-ui/ : ./data/uploads/ est à la fois le dossier lu par
+// l'agent et déjà couvert par le `*.pdf` du .gitignore. La réponse ne porte que l'identifiant du
+// fichier écrit — jamais un chemin : aucun chemin ne circule dans la conversation.
 const MONOREPO_ROOT = path.resolve(process.cwd(), '..');
 const UPLOAD_DIR = process.env.PDF_UPLOAD_DIR ?? path.join(MONOREPO_ROOT, 'data', 'uploads');
 
@@ -64,7 +65,7 @@ export async function POST(req: NextRequest) {
     await writeFile(absolutePath, bytes);
 
     return NextResponse.json({
-      path: path.relative(MONOREPO_ROOT, absolutePath),
+      id: storedName,
       name: upload.name,
       size: upload.size,
     });

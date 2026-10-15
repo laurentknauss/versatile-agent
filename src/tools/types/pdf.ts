@@ -3,7 +3,7 @@
  */
 
 export interface PdfInputParams {
-  source: string;
+  documentId: string;
   pages?: number[];
   query?: string;
   contextWindow?: number;

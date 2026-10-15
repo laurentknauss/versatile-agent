@@ -2,21 +2,22 @@
 
 import type { AttachmentAdapter, CompleteAttachment, PendingAttachment } from '@assistant-ui/react';
 
-type UploadResponse = { path?: string; error?: string };
+type UploadResponse = { id?: string; error?: string };
 
 /**
  * Câble la feature « upload » du composer sur l'outil `readPdf` du backend.
  *
  * Un fichier déposé dans le navigateur n'est qu'un blob : le graphe LangGraph
  * lit, lui, un fichier sur SON disque. `send()` fait donc le pont — POST vers
- * /api/upload, qui écrit le PDF dans ./data/uploads/ (dans le cwd du backend,
- * donc dans une racine autorisée par readPdf) — puis publie le chemin obtenu
- * dans le contenu du message, sous forme de part **texte**.
+ * /api/upload, qui écrit le PDF dans ./data/uploads/ — puis publie l'identifiant
+ * du fichier écrit dans le contenu du message, sous forme de part **texte**.
  *
  * Part texte et non part `file` : le modèle est texte-only, et le sérialiseur
  * LangChain ne sait pas transmettre un fichier binaire à ce type de modèle.
- * Le modèle voit donc `[document importé : data/uploads/<fichier>.pdf]` et
- * appelle readPdf avec ce chemin (règle explicite dans le prompt système).
+ * Le modèle voit donc `[document importé : <identifiant>]` et appelle readPdf
+ * avec cet identifiant (règle explicite dans le prompt système). Cet identifiant
+ * est un simple nom de fichier : le dossier d'uploads est résolu par l'outil, il
+ * n'apparaît jamais dans la conversation, et rien d'autre n'est lisible.
  */
 export class PdfAttachmentAdapter implements AttachmentAdapter {
   accept = 'application/pdf';
@@ -39,14 +40,14 @@ export class PdfAttachmentAdapter implements AttachmentAdapter {
     const response = await fetch('/api/upload', { method: 'POST', body });
     const payload = (await response.json().catch(() => ({}))) as UploadResponse;
 
-    if (!response.ok || !payload.path) {
+    if (!response.ok || !payload.id) {
       throw new Error(payload.error ?? `Import du PDF impossible (HTTP ${response.status}).`);
     }
 
     return {
       ...attachment,
       status: { type: 'complete' },
-      content: [{ type: 'text', text: `[document importé : ${payload.path}]` }],
+      content: [{ type: 'text', text: `[document importé : ${payload.id}]` }],
     };
   }
 

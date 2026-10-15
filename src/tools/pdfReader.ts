@@ -1,27 +1,33 @@
 import { tool } from '@langchain/core/tools';
 import { z } from 'zod';
-import fetch from 'node-fetch';
 import { readFile, stat } from 'fs/promises';
-import { tmpdir } from 'os';
-import { resolve, sep } from 'path';
+import { resolve } from 'path';
 import { getDocumentProxy } from 'unpdf';
 
 // ---------------------------------------------------------------------------
 // Garde-fous (surchargeables par variables d'environnement)
 // ---------------------------------------------------------------------------
 
-/** Racines autorisées pour les lectures locales (séparées par ':'). Défaut : cwd + /tmp. */
-const ALLOWED_ROOTS = (process.env.PDF_ALLOWED_DIRS ?? `${process.cwd()}:${tmpdir()}`)
-  .split(':')
-  .map((dir) => dir.trim())
-  .filter(Boolean)
-  .map((dir) => resolve(dir));
+/**
+ * Dossier des documents importés par l'interface web — c'est là que /api/upload écrit, et la
+ * seule chose que cet outil sait lire. Recalculé à chaque appel : les tests posent PDF_UPLOAD_DIR
+ * après l'import du module. Chemin absolu recommandé, pour désigner le même dossier côté Next
+ * et côté agent.
+ */
+function uploadDir(): string {
+  return resolve(process.env.PDF_UPLOAD_DIR ?? resolve(process.cwd(), 'data', 'uploads'));
+}
+
+/**
+ * Identifiant de document : un seul segment de nom de fichier, commençant par un caractère
+ * alphanumérique. La classe de caractères exclut « / », « \ » et « : », et le premier caractère
+ * exclut « . » comme « .. » : un identifiant valide ne peut donc pas sortir du dossier
+ * d'uploads, et la résolution plus bas n'a besoin d'aucune autre garde.
+ */
+const DOCUMENT_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 /** Taille maximale acceptée, fichier local comme téléchargement. */
 const MAX_BYTES = Number(process.env.PDF_MAX_BYTES ?? 25 * 1024 * 1024);
-
-/** Délai maximal de téléchargement d'un PDF distant. */
-const FETCH_TIMEOUT_MS = Number(process.env.PDF_FETCH_TIMEOUT_MS ?? 15_000);
 
 /** Budget de caractères rendus au modèle pour le texte intégral. */
 const MAX_CHARS = Number(process.env.PDF_MAX_CHARS ?? 40_000);
@@ -40,10 +46,13 @@ class PdfToolError extends Error {}
 // ---------------------------------------------------------------------------
 
 const pdfInputSchema = z.object({
-  source: z
+  documentId: z
     .string()
     .min(1)
-    .describe('URL http(s) du PDF, ou chemin local (relatif ou absolu) du fichier'),
+    .describe(
+      'Identifiant du document importé (la valeur entre crochets du message, ex. ' +
+        '« mfi2k3-rapport.pdf »). Jamais un chemin, jamais une URL'
+    ),
   pages: z
     .array(z.number().int().min(1))
     .optional()
@@ -69,60 +78,28 @@ type PdfInput = z.infer<typeof pdfInputSchema>;
 type PageText = { page: number; text: string };
 
 // ---------------------------------------------------------------------------
-// Chargement de la source
+// Chargement du document
 // ---------------------------------------------------------------------------
-
-const isUrl = (source: string): boolean => /^https?:\/\//i.test(source);
 
 const formatBytes = (bytes: number): string =>
   bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} Ko` : `${(bytes / 1024 / 1024).toFixed(1)} Mo`;
 
-async function loadFromUrl(source: string): Promise<Uint8Array> {
-  const response = await fetch(source, {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    redirect: 'follow',
-  });
-
-  if (!response.ok) {
-    throw new PdfToolError(`Failed to fetch PDF: HTTP ${response.status} ${response.statusText}`);
-  }
-
-  const announced = Number(response.headers.get('content-length') ?? 0);
-  if (announced > MAX_BYTES) {
+async function loadDocument(documentId: string): Promise<Uint8Array> {
+  if (!DOCUMENT_ID.test(documentId)) {
     throw new PdfToolError(
-      `PDF too large: ${formatBytes(announced)} (limit ${formatBytes(MAX_BYTES)})`
+      `Invalid document identifier: "${documentId}". Pass the identifier of a document the ` +
+        'user uploaded to the conversation, never a path or a URL.'
     );
   }
 
-  const buffer = await response.arrayBuffer();
-  if (buffer.byteLength > MAX_BYTES) {
-    throw new PdfToolError(
-      `PDF too large: ${formatBytes(buffer.byteLength)} (limit ${formatBytes(MAX_BYTES)})`
-    );
-  }
-
-  return new Uint8Array(buffer);
-}
-
-async function loadFromFile(source: string): Promise<Uint8Array> {
-  const absolute = resolve(source);
-  const allowed = ALLOWED_ROOTS.some(
-    (root) => absolute === root || absolute.startsWith(root + sep)
-  );
-
-  if (!allowed) {
-    throw new PdfToolError(
-      `Local path not allowed: "${source}". Allowed roots: ${ALLOWED_ROOTS.join(', ')} ` +
-        '(extend with the PDF_ALLOWED_DIRS environment variable).'
-    );
-  }
+  const absolute = resolve(uploadDir(), documentId);
 
   const info = await stat(absolute).catch(() => {
-    throw new PdfToolError(`File not found: ${absolute}`);
+    throw new PdfToolError(`Document not found: ${documentId}`);
   });
 
   if (!info.isFile()) {
-    throw new PdfToolError(`Not a file: ${absolute}`);
+    throw new PdfToolError(`Not a file: ${documentId}`);
   }
 
   if (info.size > MAX_BYTES) {
@@ -137,7 +114,7 @@ async function loadFromFile(source: string): Promise<Uint8Array> {
 function assertLooksLikePdf(bytes: Uint8Array): void {
   const header = Buffer.from(bytes.subarray(0, 5)).toString('latin1');
   if (header !== '%PDF-') {
-    throw new PdfToolError('Source is not a PDF (missing "%PDF-" header).');
+    throw new PdfToolError('Document is not a PDF (missing "%PDF-" header).');
   }
 }
 
@@ -228,13 +205,18 @@ function clampText(text: string): { text: string; truncated: boolean } {
 // Fonction exécutée par l'outil
 // ---------------------------------------------------------------------------
 
-async function readPdfContent({ source, pages, query, contextWindow }: PdfInput): Promise<string> {
+async function readPdfContent({
+  documentId,
+  pages,
+  query,
+  contextWindow,
+}: PdfInput): Promise<string> {
   try {
-    const bytes = isUrl(source) ? await loadFromUrl(source) : await loadFromFile(source);
+    const bytes = await loadDocument(documentId);
     assertLooksLikePdf(bytes);
 
     const extracted = await extractPages(bytes, pages);
-    const base = { source, totalPages: extracted.totalPages };
+    const base = { documentId, totalPages: extracted.totalPages };
 
     const keyword = query?.trim();
     if (keyword) {
@@ -279,18 +261,7 @@ async function readPdfContent({ source, pages, query, contextWindow }: PdfInput)
         : {}),
     });
   } catch (error) {
-    // node-fetch remonte l'expiration du signal comme AbortError, pas TimeoutError.
-    const expired =
-      error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
-
-    const message =
-      error instanceof PdfToolError
-        ? error.message
-        : expired
-          ? `Timed out after ${FETCH_TIMEOUT_MS} ms while fetching "${source}".`
-          : error instanceof Error
-            ? error.message
-            : String(error);
+    const message = error instanceof Error ? error.message : String(error);
 
     return JSON.stringify({ success: false, error: message });
   }
@@ -303,8 +274,9 @@ async function readPdfContent({ source, pages, query, contextWindow }: PdfInput)
 export const readPdfTool = tool(readPdfContent, {
   name: 'readPdf',
   description:
-    'Reads text from a PDF given an http(s) URL or a local file path (local reads are restricted ' +
-    'to allowed directories). Optionally targets specific pages, or searches a keyword and returns ' +
-    'snippets with their page number and surrounding context.',
+    'Reads text from a PDF the user uploaded to the conversation. Pass the document identifier ' +
+    '(the value after "[document importé : ...]"), never a path and never a URL. Optionally ' +
+    'targets specific pages, or searches a keyword and returns snippets with their page number ' +
+    'and surrounding context.',
   schema: pdfInputSchema,
 });
