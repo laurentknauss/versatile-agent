@@ -7,12 +7,12 @@
 [![Generative UI](https://img.shields.io/badge/generative--UI-4%20rendus-8b5cf6)](assistant-ui/app/toolkit.tsx)
 [![createAgent v1](https://img.shields.io/badge/LangGraph-v1%20createAgent-brightgreen)](https://github.com/laurentknauss/versatile-agent/tree/main)
 [![pnpm](https://img.shields.io/badge/pnpm-12.3-F69220?logo=pnpm)](https://pnpm.io/)
-[![Tests](https://img.shields.io/badge/tests-156%20passing-success)](src/tools/__tests__)
+[![Tests](https://img.shields.io/badge/tests-176%20passing-success)](src/tools/__tests__)
 [![License](https://img.shields.io/badge/license-MIT-green)](package.json)
 
 > **En clair : vous discutez avec un agent qui répond en français en allant chercher l'information là où elle se trouve — météo, crypto, cinéma, vols, recherche web, votre compte Stripe, vos PDF importés — et qui se souvient de vous d'une conversation à l'autre. Certains outils dessinent leur propre carte dans le fil plutôt que d'afficher du texte brut.**
 >
-> Sous le capot : monorepo frontend + backend — agent LangGraph v1 (`createAgent`, 17 outils) et interface de chat ChatGPT-like (assistant-ui + Next.js 16) : streaming, historique des conversations, 156 tests Vitest, pnpm.
+> Sous le capot : monorepo frontend + backend — agent LangGraph v1 (`createAgent`, 18 outils) et interface de chat ChatGPT-like (assistant-ui + Next.js 16) : streaming, historique des conversations, 176 tests Vitest, pnpm.
 
 _Generative UI — un rendu dédié par outil (démo vidéo, 25 s) :_
 
@@ -22,7 +22,7 @@ _Fiche cinéma, suivi de vol en direct, carte météo._
 
 | Côté            | Contenu                                                                                                                                                                                        |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **⚙️ Backend**  | Agent LangGraph v1 dans `src/` + `langgraph.json` — `createAgent`, DeepSeek Flash, **17 outils**, mémoire long terme, store MongoDB, pas de `StateGraph` manuel                                |
+| **⚙️ Backend**  | Agent LangGraph v1 dans `src/` + `langgraph.json` — `createAgent`, DeepSeek Flash, **18 outils**, mémoire long terme en MongoDB (module du repo), pas de `StateGraph` manuel                   |
 | **🖥️ Frontend** | Landing page **ChatGPT-like** dans `assistant-ui/` — Next.js 16, **Generative UI** (une carte par outil rendu), sidebar d'historique (lister / renommer / supprimer), streaming SSE, proxy API |
 
 ---
@@ -31,7 +31,7 @@ _Fiche cinéma, suivi de vol en direct, carte météo._
 
 | Branche                    | Version LangGraph                                                                                     | Statut                                        |
 | -------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| **`main`** (cette branche) | **v1 — `createAgent()`** : boucle ReAct intégrée, middleware, mémoire long terme via `store`          | **Production** — le code à lire et à exécuter |
+| **`main`** (cette branche) | **v1 — `createAgent()`** : boucle ReAct intégrée, middleware, mémoire long terme en MongoDB           | **Production** — le code à lire et à exécuter |
 | **`dev`**                  | **v0 — `StateGraph` manuel** : nœuds `agent`/`tools`, `shouldContinue`, export `graph`, `MemorySaver` | Archive obsolète, trace de la migration       |
 
 La migration s'est faite dans ce sens : **la v1 est passée en production sur `main`**, la v0 reste sur `dev`.
@@ -50,7 +50,7 @@ La migration s'est faite dans ce sens : **la v1 est passée en production sur `m
 | **💳 Stripe**             | Compte, solde, clients, paiements (API Stripe)                                                                                                                                                                                     |
 | **📄 Documents**          | Lecture des PDF **importés dans la conversation** (bouton « + » du composeur) : texte intégral ou pages choisies, recherche d'un mot-clé avec son contexte                                                                         |
 | **🧮 Utilitaires**        | Heure locale courante, nombre aléatoire dans un intervalle                                                                                                                                                                         |
-| **🧠 Mémoire long terme** | `saveMemory` / `recallMemories` via le `store` LangGraph (`MongoDBStore`), namespace `memories/<userId>`                                                                                                                           |
+| **🧠 Mémoire long terme** | `saveMemory` / `recallMemories` / `deleteMemory` dans la collection Mongo `memories` (module du projet), rappel automatique avant chaque réponse                                                                                   |
 | **⏱️ Résilience réseau**  | Échéance sur **chaque** appel sortant : 15 s par requête HTTP, 10 s × 1 retry pour Stripe, 5 s / 20 s pour MongoDB                                                                                                                 |
 | **💬 Chat UI**            | Interface assistant-ui (Next.js 16), appels d'outils masqués puis remplacés par la carte de l'outil rendu                                                                                                                          |
 | **📜 Threads**            | Historique persistant des conversations (sidebar : lister, renommer, supprimer)                                                                                                                                                    |
@@ -74,9 +74,10 @@ Le micro du composer s'appuie sur la **Web Speech API** du navigateur (`WebSpeec
 ```
 versatile-agent/
 ├── src/
-│   ├── agentWithTools.ts     ← Agent LangGraph v1 (createAgent + tools + store)
+│   ├── agentWithTools.ts     ← Agent LangGraph v1 (createAgent + tools + modération)
+│   ├── memory/               ← Mémoire long terme (memoryStore.ts : collection Mongo du projet)
 │   └── tools/                ← Boîte à outils modulaire
-│       ├── tools.ts          ← Agrégateur : ALL_TOOLS_LIST (les 17 outils exposés)
+│       ├── tools.ts          ← Agrégateur : ALL_TOOLS_LIST (les 18 outils exposés)
 │       ├── weatherTool.ts    ← OpenWeatherMap
 │       ├── geckoTool.ts      ← CoinGecko (coinGeckoPrice, coinGeckoMarket)
 │       ├── movieTool.ts      ← TMDB (tmdbSearch)
@@ -86,7 +87,7 @@ versatile-agent/
 │       ├── memoryTools.ts    ← Mémoire long terme (saveMemory, recallMemories)
 │       ├── currentTimeTool.ts
 │       ├── randomNumberTool.ts ← Nombre aléatoire dans un intervalle
-│       ├── __tests__/        ← 156 tests Vitest (10 fichiers, fixtures/)
+│       ├── __tests__/        ← Tests Vitest des outils (fixtures/)
 │       └── types/            ← Types par outil (gecko, weather, movie, stripe, pdf, common)
 ├── assistant-ui/             ← Frontend Next.js 16 + assistant-ui
 │   ├── app/
@@ -121,7 +122,7 @@ Utilisateur → assistant-ui (Next.js 16) → proxy API → LangGraph · createA
       ▼              ▼              ▼              ▼                  ▼              ▼
   openWeatherMap  coinGecko×2    tmdbSearch    tavilySearch      stripe×4        readPdf
       │
-      └──► store MongoDB : saveMemory / recallMemories  →  réponse streaming → Chat UI
+      └──► Mongo `memories` : saveMemory / recallMemories / deleteMemory  →  réponse streaming → Chat UI
 ```
 
 ### Sorties structurées
@@ -282,15 +283,15 @@ indéfiniment, sans message, sans erreur et sans log. Chaque outil HTTP applique
 maximal (15 s par défaut, réglable par variable d'environnement) et, le délai dépassé, renvoie une
 phrase claire au modèle au lieu d'une erreur d'abandon illisible.
 
-| Appelant                 | Client                  | Échéance                                     |
-| ------------------------ | ----------------------- | -------------------------------------------- |
-| `geckoTool` (2 appels)   | `node-fetch`            | 15 s — `COINGECKO_FETCH_TIMEOUT_MS`          |
-| `movieTool` (1 appel)    | `node-fetch`            | 15 s — `TMDB_FETCH_TIMEOUT_MS`               |
-| `weatherTool` (1 appel)  | `node-fetch`            | 15 s — `OPENWEATHERMAP_FETCH_TIMEOUT_MS`     |
-| `stripeTool` (4 outils)  | SDK Stripe              | 10 s × 1 retry — `STRIPE_*`                  |
-| `agentWithTools` (store) | driver MongoDB          | 5 s selection/connect, 20 s socket           |
-| `agentWithTools` (LLM)   | SDK `openai` (DeepSeek) | 10 min (défaut du SDK, non surchargé)        |
-| `tavilyTool`             | `fetch` interne du SDK  | — (le SDK n'expose aucun réglage d'échéance) |
+| Appelant                | Client                  | Échéance                                     |
+| ----------------------- | ----------------------- | -------------------------------------------- |
+| `geckoTool` (2 appels)  | `node-fetch`            | 15 s — `COINGECKO_FETCH_TIMEOUT_MS`          |
+| `movieTool` (1 appel)   | `node-fetch`            | 15 s — `TMDB_FETCH_TIMEOUT_MS`               |
+| `weatherTool` (1 appel) | `node-fetch`            | 15 s — `OPENWEATHERMAP_FETCH_TIMEOUT_MS`     |
+| `stripeTool` (4 outils) | SDK Stripe              | 10 s × 1 retry — `STRIPE_*`                  |
+| `memoryStore` (mémoire) | driver MongoDB          | 5 s selection/connect, 20 s socket           |
+| `agentWithTools` (LLM)  | SDK `openai` (DeepSeek) | 10 min (défaut du SDK, non surchargé)        |
+| `tavilyTool`            | `fetch` interne du SDK  | — (le SDK n'expose aucun réglage d'échéance) |
 
 Le driver MongoDB refuse un doublon d'option dans la chaîne de connexion : `applyMongoTimeouts()`
 (`src/agentWithTools.ts`) n'ajoute que les options absentes, pour qu'une valeur explicite dans
@@ -300,23 +301,23 @@ Le driver MongoDB refuse un doublon d'option dans la chaîne de connexion : `app
 
 ## 🛠️ Outils disponibles
 
-17 outils sont exposés au graphe (`ALL_TOOLS_LIST` dans `src/tools/tools.ts`) :
+18 outils sont exposés au graphe (`ALL_TOOLS_LIST` dans `src/tools/tools.ts`) :
 
-| Outil                                                                                       | Description                                                                                                                    | Source         |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------- |
-| `tavilySearch`                                                                              | Recherche web                                                                                                                  | Tavily API     |
-| `openWeatherMap`                                                                            | Prévisions enrichies (vent, humidité, pluie, ressenti, probabilité)                                                            | OpenWeatherMap |
-| `coinGeckoPrice`                                                                            | Prix crypto structurés (multi-devises, market cap, volume, variation 24 h)                                                     | CoinGecko      |
-| `coinGeckoMarket`                                                                           | Market data (cap, volume, rang, filtres catégorie / IDs, pagination)                                                           | CoinGecko      |
-| `tmdbSearch`                                                                                | Recherche de films : date de sortie, note, résumé localisé, affiche                                                            | TMDB           |
-| `flightTracker`                                                                             | Suivi d'un vol en temps réel par n° IATA : statut, horaires, retard, terminal, porte, position live, appareil                  | AirLabs        |
-| `airportBoard`                                                                              | Départs ou arrivées d'un aéroport : mouvements, codeshares fusionnés, heure locale                                             | AirLabs        |
-| `aviationLookup`                                                                            | Résout un nom de ville ou de compagnie en codes IATA / ICAO avant les deux autres                                              | AirLabs        |
-| `stripeAccountInfo` / `stripeCustomersList` / `stripeCreateCustomer` / `stripeRecentEvents` | Compte, solde, clients, paiements                                                                                              | Stripe API     |
-| `readPdf`                                                                                   | Texte des PDF importés dans la conversation (identifiant de document, jamais un chemin), pages choisies, recherche par mot-clé | `unpdf`        |
-| `saveMemory` / `recallMemories`                                                             | Mémoire long terme par utilisateur                                                                                             | MongoDB store  |
-| `currentTime`                                                                               | Heure locale `HH:MM:SS`                                                                                                        | Interne        |
-| `randomNumber`                                                                              | Nombre aléatoire dans un intervalle                                                                                            | Interne        |
+| Outil                                                                                       | Description                                                                                                                    | Source                     |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| `tavilySearch`                                                                              | Recherche web                                                                                                                  | Tavily API                 |
+| `openWeatherMap`                                                                            | Prévisions enrichies (vent, humidité, pluie, ressenti, probabilité)                                                            | OpenWeatherMap             |
+| `coinGeckoPrice`                                                                            | Prix crypto structurés (multi-devises, market cap, volume, variation 24 h)                                                     | CoinGecko                  |
+| `coinGeckoMarket`                                                                           | Market data (cap, volume, rang, filtres catégorie / IDs, pagination)                                                           | CoinGecko                  |
+| `tmdbSearch`                                                                                | Recherche de films : date de sortie, note, résumé localisé, affiche                                                            | TMDB                       |
+| `flightTracker`                                                                             | Suivi d'un vol en temps réel par n° IATA : statut, horaires, retard, terminal, porte, position live, appareil                  | AirLabs                    |
+| `airportBoard`                                                                              | Départs ou arrivées d'un aéroport : mouvements, codeshares fusionnés, heure locale                                             | AirLabs                    |
+| `aviationLookup`                                                                            | Résout un nom de ville ou de compagnie en codes IATA / ICAO avant les deux autres                                              | AirLabs                    |
+| `stripeAccountInfo` / `stripeCustomersList` / `stripeCreateCustomer` / `stripeRecentEvents` | Compte, solde, clients, paiements                                                                                              | Stripe API                 |
+| `readPdf`                                                                                   | Texte des PDF importés dans la conversation (identifiant de document, jamais un chemin), pages choisies, recherche par mot-clé | `unpdf`                    |
+| `saveMemory` / `recallMemories` / `deleteMemory`                                            | Mémoire long terme par utilisateur (rappel automatique avant chaque réponse)                                                   | MongoDB (module du projet) |
+| `currentTime`                                                                               | Heure locale `HH:MM:SS`                                                                                                        | Interne                    |
+| `randomNumber`                                                                              | Nombre aléatoire dans un intervalle                                                                                            | Interne                    |
 
 ### 💬 Exemples de requêtes
 
@@ -358,8 +359,10 @@ Le driver MongoDB refuse un doublon d'option dans la chaîne de connexion : `app
 
 ## 🧠 Mémoire long terme (MongoDB)
 
-Les outils `saveMemory` / `recallMemories` s'appuient sur le `store` LangGraph (namespace
-`memories/<userId>`), passé à `createAgent()` dans `src/agentWithTools.ts`.
+Les outils `saveMemory` / `recallMemories` / `deleteMemory` écrivent dans la collection `memories` via le
+module du projet `src/memory/memoryStore.ts` — **pas** un `store` LangGraph : le serveur `langgraph dev` écraserait
+celui-ci à l'exécution. Les souvenirs sont par utilisateur (`configurable.userId`) et un bloc de rappel est
+automatiquement ajouté au prompt avant chaque réponse.
 
 **Développement — MongoDB local (Docker, données persistantes) :**
 
@@ -368,14 +371,15 @@ docker run -d --name mongo-local -p 27017:27017 \
   -v mongo-local-data:/data/db --restart unless-stopped mongo:7
 ```
 
-La base `langgraph`, la collection `store` et les index sont créés automatiquement au premier accès.
+La base `langgraph`, la collection `memories` et ses index sont créés automatiquement au premier accès.
 
 **Production — un cluster MongoDB Atlas _remote_ est obligatoire** : le graphe ne doit pas dépendre
 d'une base qui n'existe que sur la machine de dev. Renseigner `MONGODB_ATLAS_URI`, puis réactiver le
-bloc Atlas (commenté) dans `src/agentWithTools.ts`.
+bloc Atlas (commenté) dans `src/memory/memoryStore.ts` : `MONGODB_ATLAS_URI` est prioritaire dès qu'il est défini.
 
-Test manuel : « Retiens que je m'appelle Laurent », puis « Comment je m'appelle ? » → le second appel
-déclenche `recallMemories` et répond depuis la base.
+Test manuel : « Retiens que je m'appelle Laurent » (→ 1 document dans `memories`), puis **dans un nouveau
+thread** « Comment je m'appelle ? » → la réponse sort du rappel automatique, **sans appel d'outil** ; supprimer
+`.langgraph_api/` entre les deux le prouve (le souvenir vient de Mongo, pas du serveur de dev).
 
 ---
 
@@ -391,7 +395,7 @@ déclenche `recallMemories` et répond depuis la base.
 | `pnpm lint`                              | ESLint                                             |
 | `pnpm format`                            | Prettier                                           |
 | `pnpm lint:fix`                          | ESLint avec auto-fix                               |
-| `pnpm test`                              | Tests Vitest (156 tests, 10 fichiers)              |
+| `pnpm test`                              | Tests Vitest (176 tests, 11 fichiers)              |
 | `pnpm test:watch`                        | Tests en mode watch                                |
 
 Les tests d'intégration réseaux (ex. `pdfReader.real.test.ts`) se **sautent proprement** quand leur
@@ -468,7 +472,7 @@ MIT — voir [`LICENSE`](LICENSE) ; le champ `license` de [`package.json`](packa
 ## 🔎 Mots-clés
 
 Agent IA en TypeScript, LangGraph v1 et `createAgent`, LangChain.js, chatbot ChatGPT-like, interface de chat
-en streaming, assistant-ui, Next.js 16, React, mémoire long terme d'un agent (LangGraph `store` + MongoDB),
+en streaming, assistant-ui, Next.js 16, React, mémoire long terme d'un agent (MongoDB, sans `store` LangGraph),
 outillage d'agent (météo, crypto, cinéma, recherche web, Stripe, lecture de PDF), modération des entrées,
 monorepo pnpm, tests Vitest, DeepSeek, OpenAI.
 

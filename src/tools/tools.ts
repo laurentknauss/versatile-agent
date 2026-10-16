@@ -5,7 +5,7 @@ import { randomNumberTool } from './randomNumberTool';
 import { currentTimeTool } from './currentTimeTool';
 import { tavilySearchTool } from './tavilyTool';
 import { tmdbSearchTool } from './movieTool';
-import { recallMemoriesTool, saveMemoryTool } from './memoryTools';
+import { deleteMemoryTool, recallMemoriesTool, saveMemoryTool } from './memoryTools';
 import { readPdfTool } from './pdfReader';
 import { flightTrackerTool } from './flightTool';
 import { airportBoardTool } from './airportBoardTool';
@@ -24,8 +24,9 @@ export const ALL_TOOLS_LIST = [
   tavilySearchTool,
   readPdfTool,
   ...ALL_STRIPE_TOOLS,
-  // Long-term memory tools: the agent always gets a store (local MongoDB in dev,
-  // remote MongoDB Atlas in production — see agentWithTools.ts).
+  // Long-term memory tools — backed by the project's own store
+  // (`src/memory/memoryStore.ts`: local MongoDB in dev, MongoDB Atlas in prod).
   saveMemoryTool,
   recallMemoriesTool,
+  deleteMemoryTool,
 ];
