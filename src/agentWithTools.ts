@@ -1,4 +1,3 @@
-import { ChatDeepSeek } from '@langchain/deepseek';
 import { ChatOpenAI } from '@langchain/openai';
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
 import { createAgent, createMiddleware, type BuiltInState, AIMessage } from 'langchain';
@@ -8,6 +7,8 @@ import { SYSTEM_PROMPT } from './systemPrompt';
 import { ALL_TOOLS_LIST } from './tools/tools';
 import { fetchMemories, formatMemories } from './tools/memoryTools';
 import { DEFAULT_USER } from './memory/memoryStore';
+import { createModelSelectionMiddleware } from './modelSelection';
+import { isModelKey, type ModelKey } from './modelKeys';
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -83,30 +84,56 @@ Use it when it is relevant. Never recite this list, and never claim to remember 
   },
 });
 
-// Model registry — switch provider at launch with CHAT_MODEL (default: deepseek).
-// CHAT_MODEL=kimi pnpm dev  →  run on Kimi (Moonshot, OpenAI-compatible API)
+const LITELLM_BASE_URL = process.env.LITELLM_BASE_URL ?? 'http://localhost:4000/v1';
+const LITELLM_API_KEY = process.env.LITELLM_API_KEY;
+
+if (!LITELLM_API_KEY) {
+  throw new Error('LITELLM_API_KEY is required');
+}
+
 const MODEL_REGISTRY = {
-  deepseek: () => new ChatDeepSeek({ model: 'deepseek-flash', streaming: true }),
+  deepseek: () =>
+    new ChatOpenAI({
+      model: 'deepseek',
+      apiKey: LITELLM_API_KEY,
+      configuration: { baseURL: LITELLM_BASE_URL },
+      streaming: true,
+    }),
   kimi: () =>
     new ChatOpenAI({
-      // ⚠️ nom de modèle à confirmer chez Moonshot
-      model: 'kimi-k3',
-      apiKey: process.env.MOONSHOT_API_KEY,
-      configuration: { baseURL: 'https://api.moonshot.ai/v1' },
+      model: 'kimi',
+      apiKey: LITELLM_API_KEY,
+      configuration: { baseURL: LITELLM_BASE_URL },
+      streaming: true,
+    }),
+
+  qwen: () =>
+    new ChatOpenAI({
+      model: 'qwen',
+      apiKey: LITELLM_API_KEY,
+      configuration: { baseURL: LITELLM_BASE_URL },
       streaming: true,
     }),
 } satisfies Record<string, () => BaseChatModel>;
 
-type ModelKey = keyof typeof MODEL_REGISTRY;
-
-const modelKey = (process.env.CHAT_MODEL ?? 'deepseek') as ModelKey;
-if (!(modelKey in MODEL_REGISTRY)) {
+const modelKey = process.env.CHAT_MODEL ?? 'deepseek';
+if (!isModelKey(modelKey)) {
   throw new Error(
     `Unknown CHAT_MODEL "${modelKey}" — expected: ${Object.keys(MODEL_REGISTRY).join(', ')}`
   );
 }
 
-const model = MODEL_REGISTRY[modelKey]();
+const modelCache = new Map<ModelKey, BaseChatModel>();
+function getModel(key: ModelKey): BaseChatModel {
+  let model = modelCache.get(key);
+  if (!model) {
+    model = MODEL_REGISTRY[key]();
+    modelCache.set(key, model);
+  }
+  return model;
+}
+const model = getModel(modelKey);
+const modelSelectionMiddleware = createModelSelectionMiddleware(getModel, modelKey);
 
 // The long-term memory store is owned by `src/memory/memoryStore.ts` (MongoDB,
 // opened on first use) rather than handed to the graph: under `langgraph dev`
@@ -117,5 +144,5 @@ export const agent = createAgent({
   model,
   tools: ALL_TOOLS_LIST,
   systemPrompt: SYSTEM_PROMPT,
-  middleware: [moderationMiddleware, longTermMemoryMiddleware],
+  middleware: [moderationMiddleware, modelSelectionMiddleware, longTermMemoryMiddleware],
 });

@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import type { ModelKey } from '../../src/modelKeys';
 import {
   AssistantRuntimeProvider,
   AuiConfig,
@@ -16,6 +17,7 @@ import { ChatThread } from '@/components/chat/chat-thread';
 import { createClient } from '@/lib/chatApi';
 import { createLangGraphThreadListAdapter } from '@/lib/langgraph-thread-list-adapter';
 import { pdfAttachmentAdapter } from '@/lib/pdf-attachment-adapter';
+import { withModelSelection } from '@/lib/model-stream';
 import toolkit from './toolkit';
 
 const ASSISTANT_ID = process.env['NEXT_PUBLIC_LANGGRAPH_ASSISTANT_ID']!;
@@ -25,13 +27,19 @@ const ASSISTANT_ID = process.env['NEXT_PUBLIC_LANGGRAPH_ASSISTANT_ID']!;
 const dictationAdapter = new WebSpeechDictationAdapter({ language: 'fr-FR' });
 
 export function Assistant() {
+  const [selectedModel, setSelectedModel] = useState<ModelKey>('deepseek');
+  const selectedModelRef = useRef<ModelKey>('deepseek');
+  const onModelChange = useCallback((model: ModelKey) => {
+    selectedModelRef.current = model;
+    setSelectedModel(model);
+  }, []);
   const client = useMemo(() => createClient(), []);
   const stream = useMemo(
     () =>
-      unstable_createLangGraphStream({
-        client,
-        assistantId: ASSISTANT_ID,
-      }),
+      withModelSelection(
+        unstable_createLangGraphStream({ client, assistantId: ASSISTANT_ID }),
+        () => selectedModelRef.current
+      ),
     [client]
   );
   const threadListAdapter = useMemo(() => createLangGraphThreadListAdapter(client), [client]);
@@ -70,7 +78,7 @@ export function Assistant() {
 
   return (
     <AssistantRuntimeProvider runtime={runtime} config={config}>
-      <ChatThread />
+      <ChatThread selectedModel={selectedModel} onModelChange={onModelChange} />
     </AssistantRuntimeProvider>
   );
 }

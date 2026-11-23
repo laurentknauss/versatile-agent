@@ -1,5 +1,8 @@
 'use client';
 
+import { type FC } from 'react';
+import { MODEL_KEYS, type ModelKey } from '../../../src/modelKeys';
+import { Menu } from '@base-ui/react/menu';
 import { cn } from '@/lib/utils';
 import {
   ActionBarPrimitive,
@@ -12,7 +15,6 @@ import {
   ThreadPrimitive,
   useAui,
 } from '@assistant-ui/react';
-import { type FC } from 'react';
 import { TooltipIconButton } from '@/components/assistant-ui/elements/tooltip-icon-button';
 import { useAttachmentSrc } from './use-attachment-src';
 import {
@@ -38,7 +40,13 @@ import { MarkdownText } from '@/components/assistant-ui/elements/markdown-text';
 import { CapabilityStrip } from '@/components/assistant-ui/elements/capability-pictos';
 import { CloneThreadShell } from './clone-thread-shell';
 
-export const ChatThread: FC = () => {
+const modelLabels: Record<ModelKey, string> = { deepseek: 'DeepSeek', kimi: 'Kimi', qwen: 'Qwen' };
+type ModelSelection = {
+  selectedModel: ModelKey;
+  onModelChange: (model: ModelKey) => void;
+};
+
+export const ChatThread: FC<ModelSelection> = (modelSelection) => {
   return (
     <CloneThreadShell>
       <ThreadPrimitive.Root className="aui-chat-gradient flex h-full flex-col items-stretch bg-[linear-gradient(160deg,#0e4c92_0%,#1877f2_55%,#7db4f5_100%)] px-4 text-white dark:bg-black dark:text-[#ececec]">
@@ -51,7 +59,7 @@ export const ChatThread: FC = () => {
           <CapabilityStrip />
         </div>
         <AuiIf condition={(s) => s.thread.isEmpty}>
-          <EmptyState />
+          <EmptyState {...modelSelection} />
         </AuiIf>
 
         <AuiIf condition={(s) => !s.thread.isEmpty}>
@@ -66,7 +74,7 @@ export const ChatThread: FC = () => {
 
             <ThreadPrimitive.ViewportFooter className="sticky bottom-0 mx-auto mt-auto flex w-full max-w-3xl flex-col gap-2 overflow-visible rounded-t-3xl pb-2">
               <ThreadScrollToBottom />
-              <Composer placeholder="Posez votre question…" />
+              <Composer placeholder="Posez votre question…" {...modelSelection} />
             </ThreadPrimitive.ViewportFooter>
           </ThreadPrimitive.Viewport>
         </AuiIf>
@@ -75,7 +83,7 @@ export const ChatThread: FC = () => {
   );
 };
 
-const EmptyState: FC = () => {
+const EmptyState: FC<ModelSelection> = (modelSelection) => {
   return (
     <div className="flex grow flex-col items-center justify-center px-4 pb-[16vh]">
       <div className="mx-auto flex w-full max-w-3xl flex-col items-stretch gap-6">
@@ -91,13 +99,53 @@ const EmptyState: FC = () => {
         >
           Comment puis-je vous aider&nbsp;?
         </h1>
-        <Composer placeholder="Posez votre question…" />
+        <Composer placeholder="Posez votre question…" {...modelSelection} />
       </div>
     </div>
   );
 };
 
-const Composer: FC<{ placeholder: string }> = ({ placeholder }) => {
+const ModelSelector: FC<ModelSelection> = ({ selectedModel, onModelChange }) => {
+  return (
+    <div className="flex items-center px-2 pb-2">
+      <Menu.Root>
+        <Menu.Trigger
+          aria-label={`Choisir un modèle, sélection actuelle : ${modelLabels[selectedModel]}`}
+          className="flex items-center gap-2 rounded-lg border border-neutral-200 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+        >
+          {modelLabels[selectedModel]}
+          <ChevronDownIcon className="size-4" />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner side="top" align="start" sideOffset={8} className="z-50">
+            <Menu.Popup className="min-w-32 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg dark:border-neutral-700 dark:bg-[#212121]">
+              <Menu.RadioGroup value={selectedModel} onValueChange={onModelChange}>
+                {MODEL_KEYS.map((model) => (
+                  <Menu.RadioItem
+                    key={model}
+                    value={model}
+                    closeOnClick
+                    className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2 text-sm text-neutral-700 outline-none data-highlighted:bg-neutral-100 dark:text-neutral-300 dark:data-highlighted:bg-neutral-800"
+                  >
+                    {modelLabels[model]}
+                    <Menu.RadioItemIndicator>
+                      <CheckIcon className="size-4" />
+                    </Menu.RadioItemIndicator>
+                  </Menu.RadioItem>
+                ))}
+              </Menu.RadioGroup>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
+    </div>
+  );
+};
+
+const Composer: FC<{ placeholder: string } & ModelSelection> = ({
+  placeholder,
+  ...modelSelection
+}) => {
   return (
     <ComposerPrimitive.Root className="group/composer flex w-full flex-col rounded-[28px] border border-[#e5e5e5] bg-white px-2 py-2 focus-within:border-[#d0d0d0] dark:border-transparent dark:bg-[#212121] dark:focus-within:border-transparent">
       <AuiIf condition={(s) => s.composer.attachments.length > 0}>
@@ -105,6 +153,8 @@ const Composer: FC<{ placeholder: string }> = ({ placeholder }) => {
           <ComposerPrimitive.Attachments components={{ Attachment: ChatAttachmentUI }} />
         </div>
       </AuiIf>
+
+      <ModelSelector {...modelSelection} />
 
       <div className="flex items-end gap-1">
         <ComposerPrimitive.AddAttachment asChild>
