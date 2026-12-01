@@ -1,0 +1,9 @@
+# Contexte de build Cloud Build (`gcloud builds submit`) — l'image ne COPY que
+# config.yaml, mais l'archive envoyée dans le bucket GCS ne doit contenir aucun
+# secret : sans ce fichier, `gcloud` lit un .gitignore local qui n'existe pas ici
+# et enverrait `.env` (clé CometAPI + master key) dans le bucket.
+.env
+.env.*
+!.env.example
+docker-compose.yml
+README.md

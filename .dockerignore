@@ -1,0 +1,42 @@
+# Contexte de build allégé pour `langgraph deploy` / `langgraphjs build`
+# (sans ce fichier : 1,2 Go envoyés à Docker dont 846 Mo de node_modules)
+
+# Dépendances et artefacts de build locaux (réinstallés dans l'image)
+**/node_modules
+**/.next
+**/out
+**/.turbo
+**/*.tsbuildinfo
+
+# Secrets de la passerelle (le .env racine reste dans le contexte : l'étape
+# de build du graphe l'importe et `agentWithTools.ts` lève si LITELLM_API_KEY
+# manque. ⚠️ TODO prod : le sortir aussi, il contient Stripe/Mongo/Tavily.)
+litellm/.env
+
+# VCS, hooks et état local du serveur LangGraph
+.git
+.gitignore
+.husky
+.vscode
+.langgraph_api
+
+# Données applicatives locales (uploads PDF, base éventuelle)
+data
+redteam-lab
+
+# Médias et exports lourds
+*.mp4
+*.png
+*.jpg
+*.jpeg
+*.pdf
+
+# Documentation et notes (inutiles dans l'image)
+okf
+documentation
+*.md
+
+# Divers
+*.log
+.DS_Store
+coverage

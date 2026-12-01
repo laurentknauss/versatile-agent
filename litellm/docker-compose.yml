@@ -1,0 +1,25 @@
+# Passerelle LiteLLM en local — même contrat qu'en production :
+#   http://localhost:4000/v1  +  header Authorization: Bearer <LITELLM_MASTER_KEY>
+#
+# L'agent (LITELLM_BASE_URL dans le .env racine) ne voit donc aucune différence
+# entre ce conteneur et le service Cloud Run.
+services:
+  litellm:
+    build: .
+    image: versatile-agent-litellm:local
+    container_name: versatile-agent-litellm
+    restart: unless-stopped
+
+    # 4000 en local (comme l'ancien bac à sable) pour ne pas toucher au .env racine.
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    ports:
+      - "127.0.0.1:4000:4000"
+
+    # Uniquement les 3 variables de la passerelle — jamais le .env racine entier,
+    # qui contient Stripe, Mongo, Tavily, etc.
+    env_file: .env
+
+    # En local on bind-monte le fichier : éditer config.yaml + `docker compose
+    # restart` suffit, sans reconstruire l'image (en prod il est cuit dedans).
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro

@@ -1,0 +1,44 @@
+# Passerelle LiteLLM du projet — la seule source de vérité des modèles.
+#
+# Contrat : l'agent (src/modelKeys.ts → MODEL_KEYS) demande exactement
+# `deepseek`, `kimi`, `qwen`. Ces noms sont des ALIAS : le modèle réel est
+# résolu ICI, jamais dans le code de l'agent.
+#
+# Fournisseur unique : CometAPI, broker OpenAI-compatible. Aucune clé
+# DeepSeek / Moonshot / autre n'est utilisée par ce projet.
+#
+# Ajouter un modèle = ajouter un bloc ici, puis (si l'alias est nouveau)
+# une entrée dans MODEL_KEYS. Les deux listes doivent rester alignées.
+
+model_list:
+  - model_name: deepseek
+    litellm_params:
+      model: openai/deepseek-v4.1-flash
+      api_base: os.environ/COMETAPI_BASE_URL
+      api_key: os.environ/COMETAPI_API_KEY
+
+  - model_name: kimi
+    litellm_params:
+      model: openai/kimi-k3
+      api_base: os.environ/COMETAPI_BASE_URL
+      api_key: os.environ/COMETAPI_API_KEY
+
+  - model_name: qwen
+    litellm_params:
+      # qwen3.8-max (gen. 3.8) — remplace qwen3-235b-a22b (gen. 3, owner `ali`).
+      # Vérifié au catalogue MCP CometAPI le 2026-12-01 : présent, owner `custom`.
+      model: openai/qwen3.8-max
+      api_base: os.environ/COMETAPI_BASE_URL
+      api_key: os.environ/COMETAPI_API_KEY
+
+litellm_settings:
+  # Le client (LangChain ChatOpenAI) envoie des paramètres OpenAI que certains
+  # backends d'un broker refusent (stream_options, parallel_tool_calls…).
+  # Sans ça une requête peut repartir en 400 alors que le modèle est bon.
+  drop_params: true
+
+general_settings:
+  # Protège la passerelle : l'agent s'authentifie avec cette valeur
+  # (LITELLM_API_KEY côté agent). Pas de clés virtuelles tant qu'il n'y a
+  # pas de base Postgres derrière.
+  master_key: os.environ/LITELLM_MASTER_KEY

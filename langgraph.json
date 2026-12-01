@@ -1,9 +1,10 @@
 {
-  "node_version": "20",
-  "dockerfile_lines": [],
+  "node_version": "24",
+  "dockerfile_lines": ["RUN npm i -g corepack@latest"],
   "dependencies": ["."],
   "graphs": {
     "agent": "./src/agentWithTools.ts:agent"
   },
+  "image_distro": "wolfi",
   "env": ".env"
 }
