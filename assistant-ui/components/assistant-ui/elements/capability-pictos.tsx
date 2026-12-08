@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { ThreadPrimitive } from '@assistant-ui/react';
 import { type FC } from 'react';
+import { HotelIcon } from 'lucide-react';
 
 import { ShineBorder } from '@/components/assistant-ui/elements/shine-border';
 import { cn } from '@/lib/utils';
@@ -46,6 +47,11 @@ const StripeVisual = agentVisual('/agents/card.png', 256, 249);
 /** Avion de ligne (`public/agents/plane.png`) : suivi de vol en direct. */
 const FlightVisual = agentVisual('/agents/plane.png', 256, 149);
 
+/** Hôtel : pictogramme vectoriel, sans ressource ni service externe. */
+const HotelVisual: FC<VisualProps> = ({ className }) => (
+  <HotelIcon aria-hidden className={cn('text-white', className)} />
+);
+
 type Capability = {
   label: string;
   hint: string;
@@ -53,6 +59,7 @@ type Capability = {
   Visual: FC<VisualProps>;
   prompt: string;
   autoSend: boolean;
+  localOnly?: boolean;
 };
 
 const CAPABILITIES: Capability[] = [
@@ -104,21 +111,33 @@ const CAPABILITIES: Capability[] = [
     prompt: 'Où se trouve le vol U24573 en ce moment ?',
     autoSend: true,
   },
+  {
+    label: 'Agent hôtels',
+    hint: 'Recherche d’hôtels Google Places (prototype local) — cliquez pour préparer une demande.',
+    tile: 'from-emerald-400 to-teal-700',
+    Visual: HotelVisual,
+    prompt: 'Je cherche un hôtel.',
+    autoSend: false,
+    localOnly: true,
+  },
 ];
 
 /**
  * Colonne de capacités affichée sous le nom du produit, en haut de page.
  * Chaque pastille est un vrai raccourci : elle pré-remplit ou envoie un prompt.
  */
-export const CapabilityStrip: FC = () => (
+export const CapabilityStrip: FC<{ hotelSearchEnabled: boolean }> = ({ hotelSearchEnabled }) => (
   <div className="grid w-full max-w-2xl grid-cols-2 gap-2 sm:grid-cols-3">
-    {CAPABILITIES.map(({ label, hint, tile, Visual, prompt, autoSend }) => (
+    {CAPABILITIES.filter((capability) => !capability.localOnly || hotelSearchEnabled).map(({ label, hint, tile, Visual, prompt, autoSend }) => (
       <ThreadPrimitive.Suggestion
         key={label}
         prompt={prompt}
         send={autoSend}
         title={hint}
-        className="group/cap relative flex w-full items-center gap-2 overflow-hidden rounded-full border border-white/25 bg-white/12 py-1.5 pr-3 pl-1.5 text-white transition-colors hover:bg-white/22 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
+        className={cn(
+          'group/cap relative flex w-full items-center gap-2 overflow-hidden rounded-full border border-white/25 bg-white/12 py-1.5 pr-3 pl-1.5 text-white transition-colors hover:bg-white/22 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none',
+          label === 'Agent hôtels' && 'sm:col-start-2'
+        )}
       >
         <span
           className={cn(

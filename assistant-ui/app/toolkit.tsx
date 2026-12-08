@@ -4,6 +4,7 @@ import { defineToolkit, externalTool } from '@assistant-ui/react';
 
 import { AirportBoardTable } from '@/components/assistant-ui/elements/airport-board.aui';
 import { FlightTrackerCard } from '@/components/assistant-ui/elements/flight-tracker.aui';
+import { HotelSearchCards } from '@/components/assistant-ui/elements/hotel-search.aui';
 import { MovieCard } from '@/components/assistant-ui/elements/movie-card.aui';
 import { WeatherForecastStrip } from '@/components/assistant-ui/elements/weather-card.aui';
 
@@ -16,6 +17,10 @@ import { WeatherForecastStrip } from '@/components/assistant-ui/elements/weather
  * de même nom via `part.toolUI`.
  */
 export default defineToolkit({
+  hotelSearch: {
+    execute: externalTool(),
+    render: ({ result }) => <HotelSearchCards result={result} />,
+  },
   flightTracker: {
     execute: externalTool(),
     render: ({ args, result }) => <FlightTrackerCard args={args} result={result} />,

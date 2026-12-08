@@ -2,12 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { ModelKey } from '../../src/modelKeys';
-import {
-  AssistantRuntimeProvider,
-  AuiConfig,
-  Tools,
-  WebSpeechDictationAdapter,
-} from '@assistant-ui/react';
+import { AssistantRuntimeProvider, AuiConfig, Tools } from '@assistant-ui/react';
 import {
   unstable_createLangGraphStream,
   useLangGraphRuntime,
@@ -22,11 +17,7 @@ import toolkit from './toolkit';
 
 const ASSISTANT_ID = process.env['NEXT_PUBLIC_LANGGRAPH_ASSISTANT_ID']!;
 
-// Dictée navigateur (Web Speech API) : le micro du composer transcrit la voix
-// directement dans le champ de saisie. Instance stable, créée une seule fois.
-const dictationAdapter = new WebSpeechDictationAdapter({ language: 'fr-FR' });
-
-export function Assistant() {
+export function Assistant({ hotelSearchEnabled }: { hotelSearchEnabled: boolean }) {
   const [selectedModel, setSelectedModel] = useState<ModelKey>('deepseek');
   const selectedModelRef = useRef<ModelKey>('deepseek');
   const onModelChange = useCallback((model: ModelKey) => {
@@ -55,7 +46,6 @@ export function Assistant() {
     // que l'outil readPdf sait ouvrir.
     adapters: {
       attachments: pdfAttachmentAdapter,
-      dictation: dictationAdapter,
     },
     stream,
     create: async () => {
@@ -78,7 +68,11 @@ export function Assistant() {
 
   return (
     <AssistantRuntimeProvider runtime={runtime} config={config}>
-      <ChatThread selectedModel={selectedModel} onModelChange={onModelChange} />
+      <ChatThread
+        selectedModel={selectedModel}
+        onModelChange={onModelChange}
+        hotelSearchEnabled={hotelSearchEnabled}
+      />
     </AssistantRuntimeProvider>
   );
 }

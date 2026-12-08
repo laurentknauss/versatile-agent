@@ -25,7 +25,6 @@ import {
   ChevronRightIcon,
   CopyIcon,
   Download,
-  Mic,
   MoreHorizontal,
   PencilIcon,
   PlusIcon,
@@ -46,7 +45,10 @@ type ModelSelection = {
   onModelChange: (model: ModelKey) => void;
 };
 
-export const ChatThread: FC<ModelSelection> = (modelSelection) => {
+export const ChatThread: FC<ModelSelection & { hotelSearchEnabled: boolean }> = ({
+  hotelSearchEnabled,
+  ...modelSelection
+}) => {
   return (
     <CloneThreadShell>
       <ThreadPrimitive.Root className="aui-chat-gradient flex h-full flex-col items-stretch bg-[linear-gradient(160deg,#0e4c92_0%,#1877f2_55%,#7db4f5_100%)] px-4 text-white dark:bg-black dark:text-[#ececec]">
@@ -56,7 +58,7 @@ export const ChatThread: FC<ModelSelection> = (modelSelection) => {
             alt="Versatile Agent"
             className="hidden max-h-24 w-auto max-w-full drop-shadow-md md:block"
           />
-          <CapabilityStrip />
+          <CapabilityStrip hotelSearchEnabled={hotelSearchEnabled} />
         </div>
         <AuiIf condition={(s) => s.thread.isEmpty}>
           <EmptyState {...modelSelection} />
@@ -188,43 +190,22 @@ const ComposerPrimaryAction: FC = () => {
   return (
     <div className="flex items-center gap-1">
       <AuiIf condition={(s) => s.thread.isRunning}>
-        <ComposerPrimitive.Cancel className="flex size-9 items-center justify-center rounded-full bg-[#0d0d0d] text-white dark:bg-white dark:text-black">
+        <ComposerPrimitive.Cancel
+          aria-label="Arrêter la réponse"
+          className="flex size-9 items-center justify-center rounded-full bg-[#0d0d0d] text-white dark:bg-white dark:text-black"
+        >
           <div className="size-2.5 rounded-[2px] bg-current" />
         </ComposerPrimitive.Cancel>
       </AuiIf>
 
-      <AuiIf condition={(s) => !s.thread.isRunning && s.composer.dictation != null}>
-        <ComposerPrimitive.StopDictation
-          className="flex size-9 items-center justify-center rounded-full bg-[#0d0d0d] text-white dark:bg-white dark:text-black"
-          aria-label="Arrêter la dictée"
+      <AuiIf condition={(s) => !s.thread.isRunning}>
+        <ComposerPrimitive.Send
+          aria-label="Envoyer"
+          title="Envoyer"
+          className="flex size-9 items-center justify-center rounded-full bg-[#1877f2] text-white transition-colors hover:bg-[#166fe5] disabled:opacity-30"
         >
-          <div className="size-2.5 animate-pulse rounded-[2px] bg-current" />
-        </ComposerPrimitive.StopDictation>
-      </AuiIf>
-
-      <AuiIf
-        condition={(s) =>
-          !s.thread.isRunning && s.composer.dictation == null && !s.composer.isEmpty
-        }
-      >
-        <ComposerPrimitive.Send className="flex size-9 items-center justify-center rounded-full bg-[#0d0d0d] text-white transition-opacity disabled:opacity-30 dark:bg-white dark:text-black">
           <ArrowUpIcon className="size-6" />
         </ComposerPrimitive.Send>
-      </AuiIf>
-
-      <AuiIf
-        condition={(s) => !s.thread.isRunning && s.composer.dictation == null && s.composer.isEmpty}
-      >
-        <ComposerPrimitive.Dictate asChild>
-          <TooltipIconButton
-            tooltip="Dicter"
-            side="top"
-            aria-label="Dicter"
-            className="flex size-9 items-center justify-center rounded-full text-[#5d5d5d] transition-colors hover:bg-black/[0.07] hover:text-[#5d5d5d] dark:text-[#cdcdcd] dark:hover:bg-white/15 dark:hover:text-[#cdcdcd]"
-          >
-            <Mic className="size-5" />
-          </TooltipIconButton>
-        </ComposerPrimitive.Dictate>
       </AuiIf>
     </div>
   );

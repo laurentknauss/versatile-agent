@@ -10,6 +10,7 @@ import { readPdfTool } from './pdfReader';
 import { flightTrackerTool } from './flightTool';
 import { airportBoardTool } from './airportBoardTool';
 import { aviationLookupTool } from './aviationLookupTool';
+import { hotelSearchTool } from './hotelSearchTool';
 
 export const ALL_TOOLS_LIST = [
   openWeatherMapTool,
@@ -18,6 +19,10 @@ export const ALL_TOOLS_LIST = [
   flightTrackerTool,
   airportBoardTool,
   aviationLookupTool,
+  // Prototype explicitement activé en local, jamais dans le graphe de production.
+  ...(process.env.NODE_ENV === 'development' && process.env.HOTEL_SEARCH_LOCAL === 'true'
+    ? [hotelSearchTool]
+    : []),
   randomNumberTool,
   tmdbSearchTool,
   currentTimeTool,
