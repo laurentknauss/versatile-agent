@@ -3,6 +3,7 @@
 import { defineToolkit, externalTool } from '@assistant-ui/react';
 
 import { AirportBoardTable } from '@/components/assistant-ui/elements/airport-board.aui';
+import { CryptoPricesTable } from '@/components/assistant-ui/elements/crypto-prices.aui';
 import { FlightTrackerCard } from '@/components/assistant-ui/elements/flight-tracker.aui';
 import { HotelSearchCards } from '@/components/assistant-ui/elements/hotel-search.aui';
 import { MovieCard } from '@/components/assistant-ui/elements/movie-card.aui';
@@ -20,6 +21,10 @@ export default defineToolkit({
   hotelSearch: {
     execute: externalTool(),
     render: ({ result }) => <HotelSearchCards result={result} />,
+  },
+  coinGeckoPrice: {
+    execute: externalTool(),
+    render: ({ result }) => <CryptoPricesTable result={result} />,
   },
   flightTracker: {
     execute: externalTool(),

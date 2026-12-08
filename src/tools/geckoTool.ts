@@ -2,6 +2,7 @@ import { tool } from '@langchain/core/tools';
 import fetch from 'node-fetch';
 import { z } from 'zod';
 import { CoinMarketData, CoinPrice } from './types/gecko';
+import { CoinGeckoMetadataCache } from './coinGeckoMetadata';
 
 // =============================================================================
 // UTILITY FUNCTIONS
@@ -54,12 +55,23 @@ async function fetchCoinGecko(url: string, headers: Record<string, string>) {
       error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
 
     if (expired) {
-      throw new Error(`CoinGecko did not respond within ${FETCH_TIMEOUT_MS} ms.`);
+      throw new Error(`CoinGecko did not respond within ${FETCH_TIMEOUT_MS} ms.`, { cause: error });
     }
 
     throw error;
   }
 }
+
+// Catalogue officiel ID → nom / symbole. Un échec n'empêche jamais les cours.
+const coinMetadata = new CoinGeckoMetadataCache(async () => {
+  const apiKey = process.env.COINGECKO_API_KEY;
+  const response = await fetch(buildCoinGeckoUrl('/coins/list', apiKey), {
+    headers: buildHeaders(apiKey),
+    signal: AbortSignal.timeout(3_000),
+  });
+  if (!response.ok) throw new Error('CoinGecko coin list unavailable');
+  return response.json();
+});
 
 // =============================================================================
 // COINGECKO TOOLS
@@ -94,7 +106,10 @@ const tracedCoinGeckoPriceTool = async ({
   const url = buildCoinGeckoUrl(`/simple/price?${params.toString()}`, apiKey);
   const headers = buildHeaders(apiKey);
 
-  const response = await fetchCoinGecko(url, headers);
+  const [response, metadata] = await Promise.all([
+    fetchCoinGecko(url, headers),
+    coinMetadata.get(),
+  ]);
 
   if (!response.ok) {
     const errorBody = await response.text();
@@ -111,9 +126,10 @@ const tracedCoinGeckoPriceTool = async ({
   const prices: Array<Record<string, unknown>> = [];
 
   Object.entries(data).forEach(([coinId, priceData]) => {
+    const identity = metadata.get(coinId);
     const entry: Record<string, unknown> = {
       coinId,
-      name: coinId.replace(/-/g, ' ').toUpperCase(),
+      ...(identity ? { name: identity.name, symbol: identity.symbol.toUpperCase() } : {}),
     };
 
     // Extract prices (keys without underscores)

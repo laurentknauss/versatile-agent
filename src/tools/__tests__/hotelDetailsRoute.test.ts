@@ -29,6 +29,8 @@ describe('hotel detail prototype', () => {
 
   it('keeps the frontend and backend structured output contracts in sync', () => {
     const samples = [
+      { type: 'hotel_search', status: 'ready', query: { city: 'Paris', limit: 2 } },
+      { type: 'hotel_search', status: 'ready', query: { city: '', limit: 7 } },
       { type: 'hotel_search', status: 'success', placeIds: ['ChIJ-test'] },
       { type: 'hotel_search', status: 'success', placeIds: [] },
       { type: 'hotel_search', status: 'error', message: 'Indisponible' },
@@ -54,11 +56,46 @@ describe('hotel detail prototype', () => {
   it('accepts the browser origin when Next normalizes localhost in request.url', async () => {
     const normalized = new Request('http://localhost:3002/api/hotels', {
       method: 'POST',
-      headers: { Host: '127.0.0.1:3002', Origin: 'http://127.0.0.1:3002', 'Content-Type': 'application/json' },
+      headers: {
+        Host: '127.0.0.1:3002',
+        Origin: 'http://127.0.0.1:3002',
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({ placeIds: [] }),
     });
     expect((await POST(normalized)).status).toBe(400); // origin accepted; empty list rejected
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('searches on the local frontend and retrieves details without exposing the key', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ places: [{ id: 'hotel-1' }] }),
+    });
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ id: 'hotel-1', displayName: { text: 'Hôtel test' } }),
+    });
+    const response = await POST(request({ query: { city: 'Paris', country: 'France', limit: 2 } }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      hotels: [{ id: 'hotel-1', name: 'Hôtel test' }],
+    });
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://places.googleapis.com/v1/places:searchText');
+    expect(options.headers['X-Goog-FieldMask']).toBe('places.id');
+    expect(JSON.parse(options.body)).toMatchObject({
+      textQuery: 'hotels in Paris, France',
+      pageSize: 2,
+    });
+    expect(url).not.toContain('test-only-key');
+  });
+
+  it('returns an error when the local search fails without leaking the key', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('test-only-key'));
+    const response = await POST(request({ query: { city: 'Paris' } }));
+    expect(response.status).toBe(502);
+    expect(JSON.stringify(await response.json())).not.toContain('test-only-key');
   });
 
   it('retrieves details and a photo without putting the key in URLs or responses', async () => {

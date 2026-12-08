@@ -1,51 +1,59 @@
-"use client";
+'use client';
 
-import { HotelIcon, MapPinIcon, StarIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { HotelIcon, MapPinIcon, StarIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import {
   hotelDetailsResponseSchema,
   hotelSearchOutputSchema,
   type HotelDetails,
-} from "@/lib/hotel-search";
-import { asRecord } from "@/lib/tool-result";
+} from '@/lib/hotel-search';
+import { asRecord } from '@/lib/tool-result';
 
 type ViewState = { hotels: HotelDetails[]; unavailable: number } | { error: string } | null;
 
 export function HotelSearchCards({ result }: { result: unknown }) {
   const parsed = hotelSearchOutputSchema.safeParse(asRecord(result));
   const output = parsed.success ? parsed.data : null;
-  // Les IDs seuls sont dans le thread ; les détails sont rechargés à l'affichage.
-  const ids = output?.status === "success" ? JSON.stringify(output.placeIds) : "";
-  const [loaded, setLoaded] = useState<{ ids: string; view: ViewState }>({ ids: "", view: null });
-  const view = loaded.ids === ids ? loaded.view : null;
+  // Les recherches et les anciens IDs sont dans le thread ; les détails restent locaux.
+  const payload =
+    output?.status === 'ready'
+      ? JSON.stringify({ query: output.query })
+      : output?.status === 'success' && output.placeIds.length > 0
+        ? JSON.stringify({ placeIds: output.placeIds })
+        : '';
+  const [loaded, setLoaded] = useState<{ payload: string; view: ViewState }>({
+    payload: '',
+    view: null,
+  });
+  const view = loaded.payload === payload ? loaded.view : null;
 
   useEffect(() => {
-    if (!ids || ids === "[]") return;
+    if (!payload) return;
     const controller = new AbortController();
     // Le délai évite la double requête de l'effet StrictMode en développement.
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch("/api/hotels", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ placeIds: JSON.parse(ids) }),
-          cache: "no-store",
+        const response = await fetch('/api/hotels', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          cache: 'no-store',
           signal: controller.signal,
         });
-        if (!response.ok) throw new Error("unavailable");
+        if (!response.ok) throw new Error('unavailable');
         const result = hotelDetailsResponseSchema.safeParse(await response.json());
-        if (!result.success) throw new Error("invalid");
-        if (!controller.signal.aborted) setLoaded({ ids, view: result.data });
+        if (!result.success) throw new Error('invalid');
+        if (!controller.signal.aborted) setLoaded({ payload, view: result.data });
       } catch {
         if (!controller.signal.aborted)
-          setLoaded({ ids, view: { error: "Impossible de charger les détails des hôtels." } });
+          setLoaded({ payload, view: { error: 'Impossible de charger les détails des hôtels.' } });
       }
     }, 100);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [ids]);
+  }, [payload]);
 
   return (
     <section
@@ -58,18 +66,21 @@ export function HotelSearchCards({ result }: { result: unknown }) {
       </div>
       {!output ? (
         <p className="p-4 text-sm text-slate-400">
-          {result == null ? "Recherche en cours…" : "Résultat indisponible."}
+          {result == null ? 'Recherche en cours…' : 'Résultat indisponible.'}
         </p>
-      ) : output.status === "error" ? (
+      ) : output.status === 'error' ? (
         <p className="p-4 text-sm text-slate-400">{output.message}</p>
-      ) : output.placeIds.length === 0 ? (
+      ) : output.status === 'success' && output.placeIds.length === 0 ? (
         <p className="p-4 text-sm text-slate-400">Aucun hôtel trouvé.</p>
       ) : !view ? (
         <p className="p-4 text-sm text-slate-400">Chargement des hôtels…</p>
-      ) : "error" in view ? (
+      ) : 'error' in view ? (
         <p className="p-4 text-sm text-slate-400">{view.error}</p>
       ) : (
         <div className="grid gap-3 p-4 sm:grid-cols-2">
+          {view.hotels.length === 0 && view.unavailable === 0 && (
+            <p className="text-sm text-slate-400">Aucun hôtel trouvé.</p>
+          )}
           {view.hotels.map((hotel) => (
             <article
               key={hotel.id}

@@ -19,10 +19,8 @@ export const ALL_TOOLS_LIST = [
   flightTrackerTool,
   airportBoardTool,
   aviationLookupTool,
-  // Prototype explicitement activé en local, jamais dans le graphe de production.
-  ...(process.env.NODE_ENV === 'development' && process.env.HOTEL_SEARCH_LOCAL === 'true'
-    ? [hotelSearchTool]
-    : []),
+  // L'outil prépare seulement la recherche ; la clé Google reste dans le frontend local.
+  ...(process.env.HOTEL_SEARCH_LOCAL === 'true' ? [hotelSearchTool] : []),
   randomNumberTool,
   tmdbSearchTool,
   currentTimeTool,

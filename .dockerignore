@@ -8,10 +8,11 @@
 **/.turbo
 **/*.tsbuildinfo
 
-# Secrets de la passerelle (le .env racine reste dans le contexte : l'étape
-# de build du graphe l'importe et `agentWithTools.ts` lève si LITELLM_API_KEY
-# manque. ⚠️ TODO prod : le sortir aussi, il contient Stripe/Mongo/Tavily.)
-litellm/.env
+# Les secrets restent hors du contexte Docker, y compris dans les sous-projets.
+.env
+.env.*
+**/.env
+**/.env.*
 
 # VCS, hooks et état local du serveur LangGraph
 .git
