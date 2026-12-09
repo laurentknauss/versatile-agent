@@ -1,0 +1,22 @@
+OUTIL : coinGeckoMarket — classement et données de marché
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Quelles sont actuellement les cinq premières cryptomonnaies par capitalisation en dollars ?
+
+02. Donne-moi le classement actuel des dix premières cryptomonnaies par capitalisation en euros.
+
+03. Affiche les vingt premières cryptomonnaies par capitalisation en dollars, avec leur prix et leur variation sur 24 heures.
+
+04. Quelles sont les trois plus grandes cryptomonnaies par capitalisation en euros ?
+
+05. Affiche la deuxième page du classement CoinGecko par capitalisation, avec cinq cryptomonnaies par page, en dollars.
+
+06. Compare la capitalisation, le volume et le rang actuels du Bitcoin et de l'Ethereum en dollars à partir des données de marché CoinGecko.
+
+07. Quelles sont les dix premières cryptomonnaies de la catégorie DeFi par capitalisation en dollars ?
+
+08. Affiche les cinq premiers meme coins par capitalisation en dollars selon CoinGecko.
+
+09. Quelles sont les quinze premières cryptomonnaies par capitalisation en euros, avec leur volume sur 24 heures ?
+
+10. Donne le rang, le prix et la capitalisation actuels de Solana, Avalanche et Cardano dans les données de marché CoinGecko, en dollars.

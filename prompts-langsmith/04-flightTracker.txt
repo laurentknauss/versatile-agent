@@ -1,0 +1,23 @@
+OUTIL : flightTracker — suivi d'un vol en temps réel
+Les numéros sont des exemples : un vol peut ne pas être actif au moment du test. L'outil ne donne ni historique ni prix de billet.
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Quel est le statut actuel du vol AF6 ?
+
+02. Suis le vol AF7 en temps réel et indique son statut actuel.
+
+03. Le vol BA117 est-il en vol ou déjà arrivé ? Vérifie son statut actuel.
+
+04. Quels sont les horaires et le retard éventuel du vol AF23 actuellement ?
+
+05. Où se trouve actuellement le vol EK1, si sa position est disponible ?
+
+06. Vérifie le statut en temps réel du vol LH400 et ses informations de départ et d'arrivée.
+
+07. Quel terminal et quelle porte sont indiqués pour le vol BA1, si ces informations sont disponibles ?
+
+08. Quelle est la situation actuelle du vol U24573 ? Signale si aucune donnée récente n'est disponible.
+
+09. Donne-moi les informations disponibles sur l'appareil qui effectue actuellement le vol AF6.
+
+10. Vérifie le statut actuel du vol DL1 et indique son heure d'arrivée estimée si elle est disponible.

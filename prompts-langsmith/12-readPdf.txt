@@ -1,0 +1,23 @@
+OUTIL : readPdf — lecture d'un PDF joint
+Avant chaque prompt, joindre un PDF avec le bouton « + » de l'interface. L'outil n'accepte pas une URL comme document. Attention : si le frontend et l'agent sont sur des machines différentes, le PDF peut ne pas être accessible à l'agent ; l'upload entre frontend local et LangSmith n'est pas encore résolu.
+Chaque prompt ci-dessous peut être envoyé séparément avec un PDF adapté.
+
+01. Résume le PDF joint en cinq points et cite les pages correspondantes.
+
+02. Quel est le sujet principal du document joint ? Cite la page qui le présente.
+
+03. Lis la première page du PDF joint et résume-la en quelques phrases.
+
+04. Recherche le mot « conclusion » dans le PDF joint et cite les pages où il apparaît.
+
+05. Quels sont les principaux chiffres mentionnés dans le PDF joint ? Cite les pages et les unités.
+
+06. Qui est l'auteur du document joint et quelle est sa date de publication, si ces informations sont indiquées ? Cite les pages.
+
+07. Lis les deux premières pages du PDF joint et explique les points importants.
+
+08. Recherche le mot « risque » dans le PDF joint et résume les passages pertinents avec leurs pages.
+
+09. Quelles recommandations le PDF joint contient-il ? Cite les pages et n'invente rien si elles sont absentes.
+
+10. Extrais les principales dates du PDF joint et précise les pages où elles apparaissent.

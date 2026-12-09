@@ -17,7 +17,7 @@ import toolkit from './toolkit';
 
 const ASSISTANT_ID = process.env['NEXT_PUBLIC_LANGGRAPH_ASSISTANT_ID']!;
 
-export function Assistant({ hotelSearchEnabled }: { hotelSearchEnabled: boolean }) {
+export function Assistant() {
   const [selectedModel, setSelectedModel] = useState<ModelKey>('deepseek');
   const selectedModelRef = useRef<ModelKey>('deepseek');
   const onModelChange = useCallback((model: ModelKey) => {
@@ -68,11 +68,7 @@ export function Assistant({ hotelSearchEnabled }: { hotelSearchEnabled: boolean 
 
   return (
     <AssistantRuntimeProvider runtime={runtime} config={config}>
-      <ChatThread
-        selectedModel={selectedModel}
-        onModelChange={onModelChange}
-        hotelSearchEnabled={hotelSearchEnabled}
-      />
+      <ChatThread selectedModel={selectedModel} onModelChange={onModelChange} />
     </AssistantRuntimeProvider>
   );
 }

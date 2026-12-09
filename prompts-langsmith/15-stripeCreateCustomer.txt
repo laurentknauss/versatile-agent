@@ -1,0 +1,23 @@
+OUTIL : stripeCreateCustomer — CRÉATION EFFECTIVE de clients Stripe
+ATTENTION : chaque prompt crée un client dans le compte associé à la clé Stripe. Utiliser une clé Stripe de TEST vérifiée avant de lancer ces prompts ; si la clé est en mode LIVE, ils créent de vrais objets dans le compte réel. Les clients ne sont pas supprimés automatiquement. Les adresses example.com sont fictives.
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Crée un client Stripe nommé Test LangSmith 01 avec l'adresse trace-01@example.com et la description « Test LangSmith ».
+
+02. Crée un client Stripe nommé Test LangSmith 02 avec l'adresse trace-02@example.com et la description « Test de création ».
+
+03. Crée un client Stripe nommé Test LangSmith 03 avec l'adresse trace-03@example.com et la description « Client fictif ».
+
+04. Crée un client Stripe nommé Test LangSmith 04 avec l'adresse trace-04@example.com et la description « Essai agent ».
+
+05. Crée un client Stripe nommé Test LangSmith 05 avec l'adresse trace-05@example.com et la description « Démonstration ».
+
+06. Crée un client Stripe nommé Test LangSmith 06 avec l'adresse trace-06@example.com et la description « Traces outil Stripe ».
+
+07. Crée un client Stripe nommé Test LangSmith 07 avec l'adresse trace-07@example.com et la description « Client de test ».
+
+08. Crée un client Stripe nommé Test LangSmith 08 avec l'adresse trace-08@example.com et la description « Essai création ».
+
+09. Crée un client Stripe nommé Test LangSmith 09 avec l'adresse trace-09@example.com et la description « Validation ».
+
+10. Crée un client Stripe nommé Test LangSmith 10 avec l'adresse trace-10@example.com et la description « Jeu de test ».

@@ -1,0 +1,23 @@
+OUTIL : stripeCustomersList — liste de clients Stripe
+Les données renvoyées proviennent du compte associé à la clé et peuvent apparaître dans LangSmith. Le nombre affiché ne représente pas nécessairement le nombre total de clients.
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Affiche les cinq derniers clients de mon compte Stripe.
+
+02. Liste les dix clients Stripe les plus récents, avec leurs noms et adresses e-mail disponibles.
+
+03. Montre-moi les trois derniers clients créés sur mon compte Stripe.
+
+04. Liste les vingt clients les plus récents de mon compte Stripe.
+
+05. Y a-t-il des clients dans mon compte Stripe ? Affiche jusqu'à cinq résultats.
+
+06. Affiche les deux derniers clients Stripe avec leur date de création.
+
+07. Montre-moi jusqu'à quinze clients récents sur mon compte Stripe et indique si d'autres résultats existent.
+
+08. Liste les huit clients les plus récents dans Stripe avec leur identifiant, si disponible.
+
+09. Affiche le dernier client créé sur mon compte Stripe.
+
+10. Montre-moi les douze clients Stripe les plus récents, avec les informations disponibles pour chacun.

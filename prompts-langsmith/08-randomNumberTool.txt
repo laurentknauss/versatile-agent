@@ -1,0 +1,22 @@
+OUTIL : randomNumberTool — nombre aléatoire entier
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Tire un nombre entier au hasard entre 1 et 10 inclus.
+
+02. Choisis un nombre entier aléatoire entre 1 et 100 inclus.
+
+03. Donne-moi un entier au hasard entre 0 et 50 inclus.
+
+04. Tire au hasard un nombre entier entre 100 et 200 inclus.
+
+05. Choisis un entier au hasard entre -10 et 10 inclus.
+
+06. Tire un nombre entier aléatoire entre 1 et 6 inclus, comme un dé.
+
+07. Donne-moi un entier aléatoire entre 20 et 30 inclus.
+
+08. Tire un nombre entier entre 1000 et 9999 inclus.
+
+09. Choisis un nombre entier au hasard entre -100 et -1 inclus.
+
+10. Tire un entier au hasard entre 42 et 42 inclus.

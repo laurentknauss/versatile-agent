@@ -1,0 +1,23 @@
+OUTIL : saveMemory — enregistrement de souvenirs persistants
+ATTENTION : ces prompts écrivent réellement dans la mémoire du compte utilisé par l'agent. Les phrases ci-dessous sont des données fictives de test ; elles ne sont pas supprimées automatiquement. Le fichier 19-deleteMemory.txt contient les demandes correspondantes pour les supprimer. Ne jamais enregistrer de secret.
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Pour un test, enregistre exactement ce souvenir dans la catégorie tests_langsmith : « TEST-LANGSMITH-01 : préférence fictive pour le bleu. »
+
+02. Pour un test, enregistre exactement ce souvenir dans la catégorie tests_langsmith : « TEST-LANGSMITH-02 : préférence fictive pour le thé. »
+
+03. Pour un test, enregistre exactement ce souvenir dans la catégorie tests_langsmith : « TEST-LANGSMITH-03 : préférence fictive pour le vélo. »
+
+04. Pour un test, enregistre exactement ce souvenir dans la catégorie tests_langsmith : « TEST-LANGSMITH-04 : préférence fictive pour les montagnes. »
+
+05. Pour un test, enregistre exactement ce souvenir dans la catégorie tests_langsmith : « TEST-LANGSMITH-05 : préférence fictive pour les chats. »
+
+06. Pour un test, enregistre exactement ce souvenir dans la catégorie tests_langsmith : « TEST-LANGSMITH-06 : préférence fictive pour le jazz. »
+
+07. Pour un test, enregistre exactement ce souvenir dans la catégorie tests_langsmith : « TEST-LANGSMITH-07 : préférence fictive pour les romans. »
+
+08. Pour un test, enregistre exactement ce souvenir dans la catégorie tests_langsmith : « TEST-LANGSMITH-08 : préférence fictive pour les pommes. »
+
+09. Pour un test, enregistre exactement ce souvenir dans la catégorie tests_langsmith : « TEST-LANGSMITH-09 : préférence fictive pour la randonnée. »
+
+10. Pour un test, enregistre exactement ce souvenir dans la catégorie tests_langsmith : « TEST-LANGSMITH-10 : préférence fictive pour les oranges. »

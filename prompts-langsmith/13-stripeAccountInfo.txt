@@ -1,0 +1,23 @@
+OUTIL : stripeAccountInfo — informations et solde du compte Stripe
+Les résultats concernent le compte associé à la clé configurée. Ils peuvent apparaître dans LangSmith : évite de partager ces traces si elles contiennent des informations sensibles.
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Quel est le solde actuellement disponible sur mon compte Stripe ?
+
+02. Affiche le solde disponible et le solde en attente sur mon compte Stripe.
+
+03. Les paiements sont-ils activés sur mon compte Stripe ?
+
+04. Les virements sont-ils activés sur mon compte Stripe ?
+
+05. Dans quel pays mon compte Stripe est-il enregistré ?
+
+06. Quel est le statut actuel de mon compte Stripe et quels sont ses soldes ?
+
+07. Quelle adresse e-mail est associée à mon compte Stripe, si elle est disponible ?
+
+08. Quel est le type d'entreprise enregistré sur mon compte Stripe ?
+
+09. Quand mon compte Stripe a-t-il été créé, d'après les informations disponibles ?
+
+10. Donne-moi un résumé des informations de mon compte Stripe et indique si les paiements et les virements sont activés.

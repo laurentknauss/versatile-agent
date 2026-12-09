@@ -1,0 +1,23 @@
+OUTIL : deleteMemory — SUPPRESSION EFFECTIVE de souvenirs persistants
+ATTENTION : ces prompts modifient réellement la mémoire du compte. Ils visent uniquement les phrases fictives du fichier 17-saveMemory.txt, à enregistrer d'abord. Si le modèle a reformulé un souvenir, sa suppression exacte peut échouer : vérifie la réponse et la trace. Ne demande pas la suppression d'une catégorie entière si elle contient des souvenirs à conserver.
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Supprime uniquement ce souvenir de test de ta mémoire : « TEST-LANGSMITH-01 : préférence fictive pour le bleu. »
+
+02. Supprime uniquement ce souvenir de test de ta mémoire : « TEST-LANGSMITH-02 : préférence fictive pour le thé. »
+
+03. Supprime uniquement ce souvenir de test de ta mémoire : « TEST-LANGSMITH-03 : préférence fictive pour le vélo. »
+
+04. Supprime uniquement ce souvenir de test de ta mémoire : « TEST-LANGSMITH-04 : préférence fictive pour les montagnes. »
+
+05. Supprime uniquement ce souvenir de test de ta mémoire : « TEST-LANGSMITH-05 : préférence fictive pour les chats. »
+
+06. Supprime uniquement ce souvenir de test de ta mémoire : « TEST-LANGSMITH-06 : préférence fictive pour le jazz. »
+
+07. Supprime uniquement ce souvenir de test de ta mémoire : « TEST-LANGSMITH-07 : préférence fictive pour les romans. »
+
+08. Supprime uniquement ce souvenir de test de ta mémoire : « TEST-LANGSMITH-08 : préférence fictive pour les pommes. »
+
+09. Supprime uniquement ce souvenir de test de ta mémoire : « TEST-LANGSMITH-09 : préférence fictive pour la randonnée. »
+
+10. Supprime uniquement ce souvenir de test de ta mémoire : « TEST-LANGSMITH-10 : préférence fictive pour les oranges. »

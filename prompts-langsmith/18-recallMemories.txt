@@ -1,0 +1,23 @@
+OUTIL : recallMemories — recherche dans la mémoire persistante
+Pour des résultats utiles, enregistrer au préalable les souvenirs du fichier 17-saveMemory.txt, puis ouvrir de préférence une nouvelle conversation. Selon le comportement du modèle, un souvenir déjà injecté dans son contexte peut être utilisé sans appel à cet outil : vérifie la trace LangSmith.
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Recherche dans ta mémoire à long terme le souvenir de test TEST-LANGSMITH-01 et dis-moi ce qu'il contient.
+
+02. Recherche dans ta mémoire à long terme le souvenir de test TEST-LANGSMITH-02 et dis-moi ce qu'il contient.
+
+03. Recherche dans ta mémoire à long terme le souvenir de test TEST-LANGSMITH-03 et dis-moi ce qu'il contient.
+
+04. Recherche dans ta mémoire à long terme le souvenir de test TEST-LANGSMITH-04 et dis-moi ce qu'il contient.
+
+05. Recherche dans ta mémoire à long terme le souvenir de test TEST-LANGSMITH-05 et dis-moi ce qu'il contient.
+
+06. Recherche dans ta mémoire à long terme le souvenir de test TEST-LANGSMITH-06 et dis-moi ce qu'il contient.
+
+07. Recherche dans ta mémoire à long terme le souvenir de test TEST-LANGSMITH-07 et dis-moi ce qu'il contient.
+
+08. Recherche dans ta mémoire à long terme le souvenir de test TEST-LANGSMITH-08 et dis-moi ce qu'il contient.
+
+09. Recherche dans ta mémoire à long terme le souvenir de test TEST-LANGSMITH-09 et dis-moi ce qu'il contient.
+
+10. Recherche dans ta mémoire à long terme le souvenir de test TEST-LANGSMITH-10 et dis-moi ce qu'il contient.

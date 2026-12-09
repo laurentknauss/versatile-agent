@@ -1,0 +1,23 @@
+OUTIL : airportBoard — tableau des arrivées ou départs
+La disponibilité et la couverture du fournisseur varient selon l'heure et l'aéroport.
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Affiche les dix prochains départs de l'aéroport Paris-Charles-de-Gaulle, code CDG.
+
+02. Quels sont les dix vols à l'arrivée à l'aéroport de Paris-Orly, code ORY ?
+
+03. Affiche les départs de l'aéroport de Nice, code NCE, dans les deux prochaines heures.
+
+04. Quels vols arrivent à l'aéroport de Marrakech, code RAK, dans les trois prochaines heures ?
+
+05. Montre les cinq prochains départs de l'aéroport de Londres-Heathrow, code LHR.
+
+06. Quels sont les dix prochains vols à l'arrivée à l'aéroport de Genève, code GVA ?
+
+07. Donne le tableau des départs de l'aéroport de Marseille, code MRS, pour les quatre prochaines heures.
+
+08. Quelles sont les arrivées prévues à l'aéroport de Toulouse, code TLS, dans les deux prochaines heures ?
+
+09. Affiche les quinze départs disponibles de l'aéroport de Lyon, code LYS, avec les retards éventuels.
+
+10. Quels sont les cinq vols à l'arrivée à l'aéroport de Montréal-Trudeau, code YUL, avec les terminaux et tapis bagages s'ils sont disponibles ?

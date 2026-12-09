@@ -59,7 +59,6 @@ type Capability = {
   Visual: FC<VisualProps>;
   prompt: string;
   autoSend: boolean;
-  localOnly?: boolean;
 };
 
 const CAPABILITIES: Capability[] = [
@@ -118,7 +117,6 @@ const CAPABILITIES: Capability[] = [
     Visual: HotelVisual,
     prompt: 'Je cherche un hôtel.',
     autoSend: false,
-    localOnly: true,
   },
 ];
 
@@ -126,9 +124,9 @@ const CAPABILITIES: Capability[] = [
  * Colonne de capacités affichée sous le nom du produit, en haut de page.
  * Chaque pastille est un vrai raccourci : elle pré-remplit ou envoie un prompt.
  */
-export const CapabilityStrip: FC<{ hotelSearchEnabled: boolean }> = ({ hotelSearchEnabled }) => (
+export const CapabilityStrip: FC = () => (
   <div className="grid w-full max-w-2xl grid-cols-2 gap-2 sm:grid-cols-3">
-    {CAPABILITIES.filter((capability) => !capability.localOnly || hotelSearchEnabled).map(({ label, hint, tile, Visual, prompt, autoSend }) => (
+    {CAPABILITIES.map(({ label, hint, tile, Visual, prompt, autoSend }) => (
       <ThreadPrimitive.Suggestion
         key={label}
         prompt={prompt}

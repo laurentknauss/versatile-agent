@@ -1,0 +1,23 @@
+OUTIL : hotelSearch — prépare une recherche d'hôtels pour le frontend
+Disponible uniquement si HOTEL_SEARCH_LOCAL=true côté agent. Le frontend local doit aussi être configuré ; les appels Google Places peuvent être facturés. L'outil ne vérifie ni les étoiles officielles, ni les prix, ni les disponibilités.
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Montre-moi deux hôtels à Marrakech, au Maroc, sans préférence de quartier, de prix ou de catégorie.
+
+02. Recherche trois hôtels à Lisbonne, au Portugal ; je n'ai pas de préférence de quartier, de prix ou d'étoiles.
+
+03. Trouve deux hôtels à Paris, en France, près de la tour Eiffel. Le budget et la catégorie sont libres.
+
+04. Montre-moi trois hôtels à Rome, en Italie, près du Colisée ; aucune préférence de prix ou de catégorie.
+
+05. Recherche quatre hôtels à Barcelone, en Espagne, sans préférence de quartier, de prix ou de catégorie.
+
+06. Trouve deux hôtels à Lyon, en France, à proximité de la gare Part-Dieu. Je n'ai pas de préférence de budget ou d'étoiles.
+
+07. Montre-moi trois hôtels à Tokyo, au Japon, dans le quartier de Shinjuku ; budget et catégorie libres.
+
+08. Recherche deux hôtels à Londres, au Royaume-Uni, près de Hyde Park ; je n'ai pas de préférence de prix ou de catégorie.
+
+09. Trouve trois hôtels à Nice, en France, sans préférence de quartier, de budget ou d'étoiles.
+
+10. Montre-moi deux hôtels à Montréal, au Canada, près du Vieux-Montréal, sans préférence de budget ni de catégorie.

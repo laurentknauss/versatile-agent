@@ -1,0 +1,23 @@
+OUTIL : tavilySearch — recherche sur le web
+Les résultats changent avec le temps ; une recherche web peut consommer du quota.
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Recherche les dernières annonces officielles de LangChain et donne-moi les sources.
+
+02. Quelles sont les dernières actualités de la mission Artemis de la NASA ? Cite tes sources.
+
+03. Recherche les publications récentes de l'Agence internationale de l'énergie sur l'électricité solaire.
+
+04. Quelles sont les actualités récentes concernant la mission spatiale européenne Juice ? Cite tes sources.
+
+05. Recherche les dernières publications officielles de la Banque centrale européenne sur ses taux directeurs.
+
+06. Quelles nouvelles versions de Python ont été annoncées récemment ? Consulte les sources officielles.
+
+07. Recherche les actualités récentes sur la recherche archéologique à Pompéi, avec des sources.
+
+08. Quelles sont les dernières nouvelles officielles du télescope spatial James-Webb ? Cite tes sources.
+
+09. Recherche les annonces récentes de l'Organisation mondiale de la santé sur le paludisme.
+
+10. Recherche les actualités récentes de la mission spatiale Europa Clipper et donne les liens vers tes sources.

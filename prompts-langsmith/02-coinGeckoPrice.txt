@@ -1,0 +1,22 @@
+OUTIL : coinGeckoPrice — cours actuels
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Quel est le prix actuel du Bitcoin en dollars, avec sa variation sur 24 heures ?
+
+02. Quel est le cours actuel de l'Ethereum en euros et quelle est sa capitalisation ?
+
+03. Affiche les prix actuels du Bitcoin et de l'Ethereum en dollars.
+
+04. Quel est le prix actuel d'Avalanche (AVAX, identifiant CoinGecko avalanche-2) en dollars ?
+
+05. Donne-moi le cours actuel de Solana en euros, avec son volume échangé sur 24 heures.
+
+06. Compare les cours actuels de Bitcoin, Ethereum et Solana en dollars.
+
+07. Quel est le prix actuel de Chainlink en euros et sa variation sur 24 heures ?
+
+08. Quel est le cours actuel de Cardano en dollars et quelle est sa capitalisation ?
+
+09. Affiche les cours actuels de Polkadot et Litecoin en euros.
+
+10. Donne-moi les cours actuels d'Avalanche, de Bitcoin et d'Ethereum en dollars, ainsi que leurs variations sur 24 heures.

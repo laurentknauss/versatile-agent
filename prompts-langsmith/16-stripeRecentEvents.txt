@@ -1,0 +1,23 @@
+OUTIL : stripeRecentEvents — événements récents Stripe
+Les résultats concernent le compte associé à la clé configurée et peuvent apparaître dans LangSmith. L'outil retourne jusqu'à 20 événements récents, pas un historique complet.
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Quels sont les cinq derniers événements de mon compte Stripe ?
+
+02. Affiche les dix événements Stripe les plus récents, avec leur type et leur date.
+
+03. Montre-moi les trois derniers événements enregistrés sur mon compte Stripe.
+
+04. Y a-t-il eu une activité récente sur mon compte Stripe ? Affiche les cinq derniers événements.
+
+05. Quel est le dernier événement enregistré dans Stripe ?
+
+06. Affiche les quinze événements récents de mon compte Stripe.
+
+07. Montre les huit derniers événements Stripe et précise s'ils proviennent du mode test ou live, si l'information est disponible.
+
+08. Quels types d'événements figurent parmi les dix événements Stripe les plus récents ?
+
+09. Liste les vingt derniers événements disponibles sur mon compte Stripe.
+
+10. Donne-moi un résumé des six événements Stripe les plus récents, avec leur date et leur type.

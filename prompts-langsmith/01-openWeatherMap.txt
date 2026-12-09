@@ -1,0 +1,22 @@
+OUTIL : openWeatherMap — prévisions météo
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Quelles sont les prévisions météo pour les trois prochains jours à Paris, en France ?
+
+02. Quel temps est prévu demain à Marrakech, au Maroc ?
+
+03. Donne-moi la météo des cinq prochains jours à Montréal, au Canada.
+
+04. Quelles températures et quelles pluies sont prévues demain à Nice, en France ?
+
+05. Quel vent et quelle météo sont prévus dans les deux prochains jours à Brest, en France ?
+
+06. Va-t-il pleuvoir à Londres, au Royaume-Uni, dans les trois prochains jours ?
+
+07. Quelles sont les prévisions à Tokyo, au Japon, pour les quatre prochains jours ?
+
+08. Quel temps fera-t-il demain à Lyon, en France ? Indique notamment les températures.
+
+09. Compare les prévisions des trois prochains jours à Bordeaux et à Toulouse, en France.
+
+10. Quelles températures minimale et maximale sont prévues demain à Genève, en Suisse ?

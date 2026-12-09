@@ -1,0 +1,22 @@
+OUTIL : aviationLookup — codes aériens et aéroports
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Quels sont les codes IATA et OACI des principaux aéroports de Paris ?
+
+02. Quels sont les aéroports de Tenerife et leurs codes IATA ?
+
+03. Quel est le code IATA de la compagnie aérienne Air France ?
+
+04. Recherche les codes IATA et OACI de la compagnie easyJet.
+
+05. Quels sont les principaux aéroports de Londres et leurs codes IATA ?
+
+06. Quel est le code IATA de l'aéroport de Marrakech ?
+
+07. Recherche les aéroports associés à Montréal et indique leurs codes.
+
+08. Quels sont les codes de la compagnie aérienne Lufthansa ?
+
+09. Recherche les aéroports associés à Tokyo et indique leurs codes IATA.
+
+10. Quel est le code IATA de l'aéroport de Nice et quel est son nom officiel ?

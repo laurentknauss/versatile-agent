@@ -1,0 +1,23 @@
+OUTIL : currentTime — heure locale du serveur
+L'outil renvoie l'heure du serveur, sans choix de fuseau horaire. Ne pas supposer qu'elle correspond à l'heure de Paris.
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Quelle heure est-il actuellement sur le serveur ?
+
+02. Donne-moi l'heure actuelle du serveur au format heures, minutes et secondes.
+
+03. Peux-tu vérifier l'heure locale actuelle du serveur ?
+
+04. Quelle est l'heure exacte renvoyée par ton outil d'horloge maintenant ?
+
+05. Affiche l'heure actuelle du serveur, secondes comprises.
+
+06. Utilise ton outil d'heure actuelle et donne-moi le résultat.
+
+07. Quelle heure indique actuellement l'horloge locale de ton environnement d'exécution ?
+
+08. Vérifie l'heure du serveur et réponds au format HH:MM:SS.
+
+09. Je souhaite connaître l'heure locale de ton serveur : peux-tu la lire maintenant ?
+
+10. Donne-moi l'heure du serveur à cet instant, sans déduire le fuseau horaire.

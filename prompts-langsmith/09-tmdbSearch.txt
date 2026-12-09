@@ -1,0 +1,22 @@
+OUTIL : tmdbSearch — recherche de films dans TMDB
+Chaque prompt ci-dessous peut être envoyé séparément.
+
+01. Cherche le film Inception dans TMDB et montre-moi sa fiche.
+
+02. Trouve le film Interstellar et indique sa date de sortie et son résumé.
+
+03. Recherche le film Le Fabuleux Destin d'Amélie Poulain dans TMDB.
+
+04. Affiche la fiche du film The Matrix avec sa note et son affiche si elle est disponible.
+
+05. Recherche le film Dune : deuxième partie dans TMDB.
+
+06. Trouve le film Le Voyage de Chihiro et présente son résumé.
+
+07. Recherche le film Parasite et montre les informations disponibles dans TMDB.
+
+08. Quel est le résumé du film Blade Runner 2049 selon TMDB ?
+
+09. Trouve la fiche du film Oppenheimer et sa date de sortie.
+
+10. Recherche le film Titanic dans TMDB et affiche les résultats correspondants.

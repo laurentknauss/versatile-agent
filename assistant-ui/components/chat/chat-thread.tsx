@@ -45,10 +45,7 @@ type ModelSelection = {
   onModelChange: (model: ModelKey) => void;
 };
 
-export const ChatThread: FC<ModelSelection & { hotelSearchEnabled: boolean }> = ({
-  hotelSearchEnabled,
-  ...modelSelection
-}) => {
+export const ChatThread: FC<ModelSelection> = (modelSelection) => {
   return (
     <CloneThreadShell>
       <ThreadPrimitive.Root className="aui-chat-gradient flex h-full flex-col items-stretch bg-[linear-gradient(160deg,#0e4c92_0%,#1877f2_55%,#7db4f5_100%)] px-4 text-white dark:bg-black dark:text-[#ececec]">
@@ -58,7 +55,7 @@ export const ChatThread: FC<ModelSelection & { hotelSearchEnabled: boolean }> = 
             alt="Versatile Agent"
             className="hidden max-h-24 w-auto max-w-full drop-shadow-md md:block"
           />
-          <CapabilityStrip hotelSearchEnabled={hotelSearchEnabled} />
+          <CapabilityStrip />
         </div>
         <AuiIf condition={(s) => s.thread.isEmpty}>
           <EmptyState {...modelSelection} />
