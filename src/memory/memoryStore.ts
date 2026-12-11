@@ -23,7 +23,7 @@ import { MongoClient, type Collection, type Db } from 'mongodb';
  */
 
 export const MEMORY_NAMESPACE_ROOT = 'memories';
-/** User namespace used when the caller sends no `configurable.userId`. */
+/** Shared user namespace for the unauthenticated local demo. */
 export const DEFAULT_USER = 'default';
 export const DEFAULT_TOPIC = 'general';
 export const DEFAULT_RECALL_LIMIT = 20;
@@ -73,6 +73,11 @@ export interface MemoryPersistence {
   search(query: MemorySearchQuery): Promise<MemoryRecord[]>;
   /** Deletes by key or by topic; returns how many documents were removed. */
   remove(query: MemoryRemoveQuery): Promise<number>;
+  /**
+   * Releases the underlying connection. Idempotent, and the next operation
+   * reopens: a closed store is not a broken store.
+   */
+  close(): Promise<void>;
 }
 
 /** `memories/<userId>/<topic>` — the folder a memory is filed under. */
@@ -119,8 +124,9 @@ interface MemoryDoc extends Omit<MemoryRecord, 'sourceThreadId'> {
 
 const MONGODB_TIMEOUT_MS = Number(process.env.MONGODB_TIMEOUT_MS ?? 5_000);
 const MONGODB_SOCKET_TIMEOUT_MS = Number(process.env.MONGODB_SOCKET_TIMEOUT_MS ?? 20_000);
-const MONGODB_DB_NAME = process.env.MONGODB_DB_NAME ?? 'langgraph';
-const MONGODB_COLLECTION = process.env.MONGODB_MEMORY_COLLECTION ?? 'memories';
+/** Exportés pour que les scripts d'exploitation (`memory:check`, `memory:list`) visent la même base. */
+export const MONGODB_DB_NAME = process.env.MONGODB_DB_NAME ?? 'langgraph';
+export const MONGODB_COLLECTION = process.env.MONGODB_MEMORY_COLLECTION ?? 'memories';
 
 /**
  * Adds the missing driver timeouts to a connection string. The driver rejects a
@@ -156,6 +162,8 @@ const toRecord = (doc: MemoryDoc): MemoryRecord => ({
 
 class MongoMemoryPersistence implements MemoryPersistence {
   private opening: Promise<Collection<MemoryDoc>> | null = null;
+  /** Kept so `close()` can release it; null until the first successful connect. */
+  private client: MongoClient | null = null;
 
   constructor(private readonly uri: string) {}
 
@@ -163,6 +171,7 @@ class MongoMemoryPersistence implements MemoryPersistence {
   private collection(): Promise<Collection<MemoryDoc>> {
     this.opening ??= (async () => {
       const client = await new MongoClient(this.uri).connect();
+      this.client = client;
       const db: Db = client.db(MONGODB_DB_NAME);
       const collection = db.collection<MemoryDoc>(MONGODB_COLLECTION);
 
@@ -175,9 +184,32 @@ class MongoMemoryPersistence implements MemoryPersistence {
       ]);
 
       return collection;
-    })();
+    })().catch((error: unknown) => {
+      // A failed first attempt must not poison the store for the whole process:
+      // drop the rejected promise so the next call tries again on a fresh client.
+      this.opening = null;
+      const failed = this.client;
+      this.client = null;
+      void failed?.close().catch(() => undefined);
+      throw error;
+    });
 
     return this.opening;
+  }
+
+  async close(): Promise<void> {
+    // Await the in-flight connect first: it may still assign `this.client`.
+    const pending = this.opening;
+    this.opening = null;
+    try {
+      await pending;
+    } catch {
+      // Already failing — close() reports nothing, the caller's next op will.
+    }
+
+    const client = this.client;
+    this.client = null;
+    if (client) await client.close().catch(() => undefined);
   }
 
   async upsert(record: MemoryRecord): Promise<boolean> {
@@ -253,17 +285,44 @@ class MongoMemoryPersistence implements MemoryPersistence {
 
 let persistence: MemoryPersistence | null = null;
 
+/** Repli de développement : le conteneur `mongo-local` (voir `okf/concepts/memory.md`). */
+export const DEFAULT_LOCAL_URI = 'mongodb://127.0.0.1:27017/?directConnection=true';
+
+/**
+ * Résout l'URI de la mémoire, dans l'ordre : Atlas → local → défaut local.
+ *
+ * Pourquoi une fonction dédiée : la précédence était noyée dans
+ * `getMemoryPersistence()`, donc intestable sans ouvrir une connexion — et elle
+ * traitait `MONGODB_ATLAS_URI=""` comme une URI valide (le `??` de `.env.example`
+ * laisse une chaîne vide), ce qui donnait un échec de connexion au lieu d'un repli.
+ *
+ * En **production**, une URI Atlas est obligatoire : sans elle, le graphe écrirait
+ * dans un `127.0.0.1` qui n'existe pas sur la plateforme, et les souvenirs seraient
+ * silencieusement perdus. On préfère un échec explicite — les appelants dégradent
+ * proprement (`LongTermMemory` répond sans mémoire, les tools renvoient
+ * « unavailable »).
+ */
+export const resolveMemoryUri = (env: NodeJS.ProcessEnv = process.env): string => {
+  const atlas = env.MONGODB_ATLAS_URI?.trim();
+  if (atlas) return applyMongoTimeouts(atlas);
+
+  if (env.NODE_ENV === 'production') {
+    throw new Error(
+      'MONGODB_ATLAS_URI is required in production: long-term memory must not depend on a local database.'
+    );
+  }
+
+  const local = env.MONGODB_LOCAL_URI?.trim();
+  return applyMongoTimeouts(local || DEFAULT_LOCAL_URI);
+};
+
 /**
  * The active persistence. The Mongo client opens lazily, inside the first call.
  * Production URI wins over the local one; a local default keeps dev painless.
  */
 export const getMemoryPersistence = (): MemoryPersistence => {
   if (!persistence) {
-    const uri =
-      process.env.MONGODB_ATLAS_URI ??
-      process.env.MONGODB_LOCAL_URI ??
-      'mongodb://127.0.0.1:27017/?directConnection=true';
-    persistence = new MongoMemoryPersistence(applyMongoTimeouts(uri));
+    persistence = new MongoMemoryPersistence(resolveMemoryUri());
   }
   return persistence;
 };
@@ -271,4 +330,16 @@ export const getMemoryPersistence = (): MemoryPersistence => {
 /** Overrides the persistence (tests). Pass null to restore the Mongo one. */
 export const setMemoryPersistence = (next: MemoryPersistence | null): void => {
   persistence = next;
+};
+
+/**
+ * Closes the active store and forgets it, so the next `getMemoryPersistence()`
+ * builds a fresh one. Safe to call when nothing was ever opened — that is what
+ * test files and scripts do in their teardown, otherwise the open client keeps
+ * the Node process alive.
+ */
+export const closeMemoryPersistence = async (): Promise<void> => {
+  const current = persistence;
+  persistence = null;
+  await current?.close();
 };

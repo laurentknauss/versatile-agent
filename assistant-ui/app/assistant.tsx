@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { useAuth, UserButton, RedirectToSignIn } from '@clerk/nextjs';
 import type { ModelKey } from '../../src/modelKeys';
 import { AssistantRuntimeProvider, AuiConfig, Tools } from '@assistant-ui/react';
 import {
@@ -18,13 +19,20 @@ import toolkit from './toolkit';
 const ASSISTANT_ID = process.env['NEXT_PUBLIC_LANGGRAPH_ASSISTANT_ID']!;
 
 export function Assistant() {
+  const { isLoaded, isSignedIn, userId, sessionId } = useAuth();
+  if (!isLoaded) return null;
+  if (!isSignedIn) return <RedirectToSignIn />;
+  return <AccountChat key={`${userId}:${sessionId}`} userId={userId} />;
+}
+
+function AccountChat({ userId }: { userId: string }) {
   const [selectedModel, setSelectedModel] = useState<ModelKey>('deepseek');
   const selectedModelRef = useRef<ModelKey>('deepseek');
   const onModelChange = useCallback((model: ModelKey) => {
     selectedModelRef.current = model;
     setSelectedModel(model);
   }, []);
-  const client = useMemo(() => createClient(), []);
+  const client = useMemo(() => createClient(userId), [userId]);
   const stream = useMemo(
     () =>
       withModelSelection(
@@ -68,6 +76,9 @@ export function Assistant() {
 
   return (
     <AssistantRuntimeProvider runtime={runtime} config={config}>
+      <div className="fixed top-2 right-3 z-30">
+        <UserButton />
+      </div>
       <ChatThread selectedModel={selectedModel} onModelChange={onModelChange} />
     </AssistantRuntimeProvider>
   );

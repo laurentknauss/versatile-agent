@@ -9,8 +9,8 @@
   "scripts": {
     "build": "pnpm typecheck && pnpm --dir assistant-ui build",
     "start": "langgraphjs dev",
-    "dev": "concurrently -n frontend,backend -c cyan,magenta \"pnpm --dir assistant-ui dev\" \"langgraphjs dev\"",
-    "dev:frontend": "pnpm --dir assistant-ui dev",
+    "dev": "concurrently -k -n frontend,backend -c cyan,magenta \"pnpm dev:frontend\" \"pnpm dev:backend:clerk\"",
+    "dev:frontend": "pnpm --dir assistant-ui exec next dev --hostname localhost --port 3000",
     "dev:backend": "langgraphjs dev",
     "typecheck": "tsc --noEmit",
     "typecheck:fast": "tsc --noEmit",
@@ -19,27 +19,31 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,md}\"",
     "prepare": "husky",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "dev:backend:clerk": "cd local-clerk && node --import ../scripts/clerk-demo-env.mjs ../node_modules/@langchain/langgraph-cli/dist/cli/cli.mjs dev --host 127.0.0.1 --port 8125 --no-browser",
+    "predev": "cd local-clerk && node ../scripts/langgraph-store-guard.mjs"
   },
   "dependencies": {
-    "@langchain/core": "^1.2.11",
+    "@langchain/core": "^1.5.1",
     "@langchain/deepseek": "^1.1.13",
-    "@langchain/langgraph": "^1.5.0",
+    "@langchain/langgraph": "^1.7.5",
     "@langchain/langgraph-checkpoint": "^1.2.0",
     "@langchain/openai": "^1.5.13",
     "@langchain/tavily": "latest",
     "dotenv": "^16.5.0",
-    "langchain": "^1.5.11",
+    "langchain": "^1.6.8",
     "mongodb": "^6.21.0",
     "node-fetch": "^3.3.2",
     "openai": "^7.21.0",
     "stripe": "^18.4.0",
     "unpdf": "^1.8.1",
-    "zod": "3.25.67"
+    "zod": "3.25.67",
+    "@clerk/backend": "^3.37.0",
+    "@langchain/langgraph-sdk": "^1.17.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
-    "@langchain/langgraph-cli": "^1.5.3",
+    "@langchain/langgraph-cli": "^1.8.1",
     "@types/node": "^24.13.3",
     "@typescript-eslint/eslint-plugin": "^8.70.0",
     "@typescript-eslint/parser": "^8.70.0",

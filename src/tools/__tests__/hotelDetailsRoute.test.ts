@@ -6,6 +6,10 @@ import {
   hotelSearchOutputSchema as frontendSchema,
 } from '../../../assistant-ui/lib/hotel-search';
 
+// These tests cover the Places adapter once the API session guard has succeeded.
+vi.mock('../../../assistant-ui/lib/api-session', () => ({
+  apiSession: async () => ({ userId: 'user_test' }),
+}));
 const fetchMock = vi.fn();
 const request = (body: unknown, origin = 'http://localhost:3001') =>
   new Request('http://localhost:3001/api/hotels', {

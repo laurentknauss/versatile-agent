@@ -1,85 +1,55 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { apiError, apiSession, privateHeaders } from '../../../lib/api-session';
 
-// Next 16 : le runtime "edge" est déprécié. Le proxy ne fait que du fetch et du
-// streaming de réponse, donc le runtime Node par défaut suffit largement.
 export const runtime = 'nodejs';
 
-function getCorsHeaders() {
-  return {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': '*',
-  };
-}
+// Demo only: never send a user's JWT to the remote URL from an existing .env.local.
+const agent = 'http://127.0.0.1:8125';
+const thread = '/threads/[0-9a-f-]{36}';
+const chatRoutes: Record<string, RegExp> = {
+  GET: new RegExp(`^${thread}(?:/state|/runs/[0-9a-f-]{36}/stream)?$`, 'i'),
+  POST: new RegExp(`^(?:/threads(?:/search)?|${thread}/runs/stream)$`, 'i'),
+  PATCH: new RegExp(`^${thread}$`, 'i'),
+  DELETE: new RegExp(`^${thread}$`, 'i'),
+};
 
-async function handleRequest(req: NextRequest, method: string) {
+async function handleRequest(req: NextRequest) {
+  const session = await apiSession(req);
+  if (session instanceof Response) return session;
+  const path = req.nextUrl.pathname.slice('/api'.length);
+  if (!chatRoutes[req.method]?.test(path)) return apiError('Route non disponible.', 404);
+  const token = await session.getToken();
+  if (!token) return apiError('Session expirée.', 401);
+  const headers = new Headers({ Authorization: `Bearer ${token}` });
+  for (const name of ['content-type', 'accept', 'last-event-id']) {
+    const value = req.headers.get(name);
+    if (value) headers.set(name, value);
+  }
   try {
-    const path = req.nextUrl.pathname.replace(/^\/?api\//, '');
-    const url = new URL(req.url);
-    const searchParams = new URLSearchParams(url.search);
-    searchParams.delete('_path');
-    searchParams.delete('nxtP_path');
-    const queryString = searchParams.toString() ? `?${searchParams.toString()}` : '';
-
-    const options: RequestInit = {
-      method,
-      headers: {
-        'x-api-key': process.env.LANGCHAIN_API_KEY || '',
-      },
-      signal: req.signal,
-    };
-
-    if (['POST', 'PUT', 'PATCH'].includes(method)) {
-      options.body = await req.text();
-    }
-
-    const res = await fetch(`${process.env.LANGGRAPH_API_URL}/${path}${queryString}`, options);
-
-    const headers = new Headers(res.headers);
-    headers.delete('content-encoding');
-    headers.delete('content-length');
-    headers.delete('transfer-encoding');
-    const corsHeaders = getCorsHeaders();
-    for (const [key, value] of Object.entries(corsHeaders)) {
-      headers.set(key, value);
-    }
-
-    return new NextResponse(res.body, {
-      status: res.status,
-      statusText: res.statusText,
+    const res = await fetch(`${agent}${path}${req.nextUrl.search}`, {
+      method: req.method,
       headers,
+      body: ['POST', 'PATCH'].includes(req.method) ? await req.text() : undefined,
+      cache: 'no-store',
+      redirect: 'error',
+      signal: req.signal,
     });
-  } catch (e: unknown) {
-    // ⚠️ Un échec côté amont n'est pas une erreur interne : tout aplatir en 500
-    // affichait « API error: 500 » dans le fil d'assistant-ui (vécu le 2026-09-24)
-    // alors que la cause était un `langgraph dev` redémarré en plein run — une
-    // édition dans src/ suffit à le relancer. On distingue donc les trois cas.
-    if (req.signal.aborted || (e instanceof Error && e.name === 'AbortError')) {
-      // Le client a annulé (rechargement, HMR, bouton « stop ») : personne ne lit
-      // cette réponse, et 499 évite de la présenter comme une panne serveur.
-      return new NextResponse(null, { status: 499, headers: getCorsHeaders() });
+    const outgoing = new Headers(privateHeaders);
+    for (const name of ['content-type', 'content-location', 'location']) {
+      const value = res.headers.get(name);
+      if (value) outgoing.set(name, value);
     }
-
-    if (e instanceof TypeError) {
-      // `fetch` rejette en TypeError quand l'amont est injoignable ou refusé.
-      return NextResponse.json(
-        { error: `LangGraph injoignable sur ${process.env.LANGGRAPH_API_URL} : ${e.message}` },
-        { status: 502, headers: getCorsHeaders() }
-      );
-    }
-
-    const message = e instanceof Error ? e.message : 'Unknown error';
-    return NextResponse.json({ error: message }, { status: 500, headers: getCorsHeaders() });
+    return new Response(res.body, { status: res.status, headers: outgoing });
+  } catch {
+    return req.signal.aborted
+      ? new Response(null, { status: 499 })
+      : apiError('Agent local injoignable.', 502);
   }
 }
 
-export const GET = (req: NextRequest) => handleRequest(req, 'GET');
-export const POST = (req: NextRequest) => handleRequest(req, 'POST');
-export const PUT = (req: NextRequest) => handleRequest(req, 'PUT');
-export const PATCH = (req: NextRequest) => handleRequest(req, 'PATCH');
-export const DELETE = (req: NextRequest) => handleRequest(req, 'DELETE');
-export const OPTIONS = () =>
-  new NextResponse(null, {
-    status: 204,
-    headers: getCorsHeaders(),
-  });
+export {
+  handleRequest as GET,
+  handleRequest as POST,
+  handleRequest as PATCH,
+  handleRequest as DELETE,
+};

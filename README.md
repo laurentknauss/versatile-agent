@@ -361,8 +361,9 @@ Le driver MongoDB refuse un doublon d'option dans la chaîne de connexion : `app
 
 Les outils `saveMemory` / `recallMemories` / `deleteMemory` écrivent dans la collection `memories` via le
 module du projet `src/memory/memoryStore.ts` — **pas** un `store` LangGraph : le serveur `langgraph dev` écraserait
-celui-ci à l'exécution. Les souvenirs sont par utilisateur (`configurable.userId`) et un bloc de rappel est
-automatiquement ajouté au prompt avant chaque réponse.
+celui-ci à l'exécution. Un bloc de rappel est automatiquement ajouté au prompt avant chaque réponse. Par défaut,
+la démo utilise la mémoire commune `default`. Un mode authentifié est en cours d'intégration, mais son activation
+exige que le serveur impose lui-même l'authentification : **l'isolation de bout en bout n'est pas encore validée**.
 
 **Développement — MongoDB local (Docker, données persistantes) :**
 
@@ -380,6 +381,153 @@ bloc Atlas (commenté) dans `src/memory/memoryStore.ts` : `MONGODB_ATLAS_URI` es
 Test manuel : « Retiens que je m'appelle Laurent » (→ 1 document dans `memories`), puis **dans un nouveau
 thread** « Comment je m'appelle ? » → la réponse sort du rappel automatique, **sans appel d'outil** ; supprimer
 `.langgraph_api/` entre les deux le prouve (le souvenir vient de Mongo, pas du serveur de dev).
+
+---
+
+## 🔐 Authentification Clerk — état et tests de sécurité
+
+**Deux configurations à distinguer.** La démo locale Clerk (`pnpm dev`) utilise [`local-clerk/langgraph.json`](local-clerk/langgraph.json), qui active l’authentification sur le vrai graphe. Le [`langgraph.json`](langgraph.json) racine ne l’active pas. Les résultats ci-dessous concernent des tests locaux : ni audit externe, ni validation du déploiement distant, ni test complet avec deux vrais comptes dans le navigateur.
+
+### Point de reprise — validation avec deux comptes (11 décembre 2026)
+
+**Serveur et frontend branchés ; validation navigateur A/B non terminée.** Le doublon `expected` dans [`api-session.ts`](assistant-ui/lib/api-session.ts) empêchait Next.js de compiler la route après la saisie du code Gmail. Après correction : TypeScript frontend OK, [6 tests de routes](assistant-ui/lib/chat-routes.test.ts) réussis et `POST /api/threads/search` sans session → `401` sur Next.js local. Cela ne confirme pas encore une session Gmail ou Proton fonctionnelle dans le chat.
+
+Pour reprendre : lancer `pnpm dev` depuis la racine, ouvrir `http://localhost:3000` dans **deux profils de navigateur indépendants** et vérifier le compte affiché dans chacun (A = Gmail de test, B = Proton de test). Le proxy cible l’agent **local** sur `127.0.0.1:8125` ; la mémoire de cette démo utilise MongoDB local, base `versatile_clerk_demo`, pas Atlas.
+
+- [ ] **Conversations** : A et B créent chacun un fil au titre distinct, reçoivent une réponse en streaming et ne voient que leurs propres fils après rechargement.
+- [ ] **Mémoire** : A enregistre un mot témoin et le retrouve dans un nouveau fil ; B ne le retrouve pas. Refaire en sens inverse avec un autre mot, sans le révéler à l’autre compte dans la question.
+- [ ] **Changement de compte et redémarrage** : dans le même navigateur, passer de A à B sans conserver le fil de A à l’écran. Redémarrer les serveurs et vérifier que chaque compte retrouve uniquement ses fils et souvenirs.
+
+Ne cocher que les observations réalisées. Ne consigner ni adresses complètes, ni codes de connexion, ni jetons. L’objectif est une preuve pour **cette démo locale**, pas une certification de production.
+
+### Contrôle d’accès aux documents PDF : du dépôt à la lecture
+
+**Question CTO : “How do you ensure document-level access control and prevent unauthorized information retrieval?”**
+
+**Si la question porte sur un RAG :** notre réponse concerne uniquement le lecteur PDF, pas un moteur de recherche documentaire. `readPdf` ouvre un fichier dont l’identifiant est déjà connu. Même sa recherche par mot-clé reste à l’intérieur de ce fichier : elle ne sélectionne pas de passages parmi un corpus de documents.
+
+> We don’t currently have a RAG retrieval pipeline. Our local demo reads a specific uploaded PDF by ID; it does not search an indexed corpus for relevant passages. The access control we have tested applies to that PDF reader, not to RAG retrieval.
+>
+> In the local Clerk demo, uploaded PDFs are private to the account that uploaded them. On upload, the server chooses the storage directory from the verified Clerk session. On retrieval, the PDF tool derives that directory again from the identity verified by the Agent Server. Knowing a document ID is not enough to read another account’s file. In an automated tool test, A could read a two-page PDF; B requested the same ID and received “Document not found.” The full browser flow with two real accounts has not yet been verified.
+
+**Ce qu’il faudrait pour un futur RAG — non implémenté :** à l’indexation, rattacher chaque passage à son document source et à ses droits d’accès. À chaque requête, utiliser l’identité vérifiée et les droits à jour pour restreindre la recherche aux passages autorisés, avant qu’ils ne soient transmis au modèle. Le test décisif serait une question dont la meilleure réponse se trouve dans un document interdit à B : aucun passage de ce document ne devrait apparaître dans les résultats de B ni dans le contexte envoyé au modèle, y compris après révocation d’un accès.
+
+**La règle à retenir pour le lecteur PDF actuel :** l’identifiant indique **quel fichier** chercher ; l’identité vérifiée détermine **dans quel dossier** le chercher. Le modèle peut demander `readPdf(documentId)`, mais il ne choisit ni le compte ni le dossier. Le contrôle intervient **avant l’extraction du texte**, pas dans le prompt ni dans l’affichage du résultat.
+
+```text
+1. DÉPÔT — A joint un PDF au chat
+   Navigateur ── fichier + session ──► Next.js : POST /api/upload
+                                        ├─ Sans session valide → 401, aucun fichier écrit
+                                        └─ Session de A → écrit dans uploads/<dossier A>/<id>
+                                                          renvoie l’id, jamais le chemin
+
+2. LECTURE — un utilisateur demande un résumé du document <id>
+   Chat ──► proxy Next.js ── jeton de la session Clerk ──► Agent Server local
+                                                           │ vérifie le jeton
+                                                           ▼
+                                               Identité transmise au graphe
+                                                           │
+                                               readPdf(<id>) : où chercher ?
+                                                ├─ A → uploads/<dossier A>/<id> → texte du PDF
+                                                └─ B → uploads/<dossier B>/<id> → introuvable¹
+```
+
+¹ Dans cet exemple, seul A a déposé le PDF. Même si B avait un fichier de même identifiant **dans son propre dossier**, l’outil ouvrirait celui de B, pas celui de A. Le dossier est dérivé de l’identité par SHA-256 : ce hachage fournit un nom de répertoire stable ; ce n’est ni un chiffrement ni une preuve d’identité.
+
+**Où lire le code, dans l’ordre du schéma :**
+
+| Étape                      | Fichier et point d’entrée                                                                                                                                                   | Ce qu’il faut regarder                                                                                                                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Joindre                 | [`PdfAttachmentAdapter.send`](assistant-ui/lib/pdf-attachment-adapter.ts#L36)                                                                                               | Envoie le fichier à `/api/upload`, puis insère l’identifiant retourné dans le message.                                                                                                            |
+| 2. Ranger                  | [`apiSession`](assistant-ui/lib/api-session.ts#L9) → [`POST` upload](assistant-ui/app/api/upload/route.ts#L30) → [`userUploadDir`](src/auth/uploadDirectory.ts#L5)          | La route exige une session avant de lire le formulaire. C’est `session.userId` qui choisit le dossier d’écriture, pas une valeur du formulaire.                                                   |
+| 3. Authentifier la lecture | [Proxy du chat](assistant-ui/app/api/%5B..._path%5D/route.ts#L17) → [vérification du jeton](src/auth/clerkToken.ts#L122) → [identité du serveur](src/auth/agentAuth.ts#L29) | Next obtient le jeton de la session. L’Agent Server le vérifie et utilise son sujet (`sub`) comme identité.                                                                                       |
+| 4. Lire                    | [`resolveMemoryUserId`](src/memory/memoryIdentity.ts#L10) → [`readPdfContent`](src/tools/pdfReader.ts#L217) → [`loadDocument`](src/tools/pdfReader.ts#L90)                  | En mode authentifié, l’outil utilise `langgraph_auth_user_id` fourni par le serveur et la **même** fonction de dossier qu’à l’écriture. L’identifiant doit être un nom de fichier, pas un chemin. |
+
+**Preuve reproductible.** Le [test d’isolation du lecteur PDF](src/tools/__tests__/pdfReader.identity.test.ts) place `sample.pdf` uniquement dans le dossier temporaire de A. Il appelle le vrai outil via LangGraph deux fois, avec le même identifiant et deux identités de test : **A → succès, 2 pages ; B → `Document not found: sample.pdf`**. C’est une réponse de l’outil, pas un statut HTTP. Depuis la racine, sans compte Clerk ni MongoDB :
+
+```bash
+RUN_AGENT_AUTH_INTEGRATION=1 pnpm exec vitest run src/tools/__tests__/pdfReader.identity.test.ts --reporter=verbose
+```
+
+**Limites à citer au CTO :** ce test vérifie la décision de lecture sur disque ; il ne simule ni la connexion dans le navigateur ni le dépôt via HTTP. La règle est _privé par compte_, pas _privé par conversation_ : il n’y a pas de liste de partage par document ou par rôle. Elle dépend à la fois de l’authentification de l’Agent Server et du [mode `authenticated` du profil local](scripts/clerk-demo-env.mjs#L34). Elle ne décrit pas le lecteur historique en mode partagé ni une recherche dans un index vectoriel.
+
+### Étape 1 — Authentification activée sur le serveur de test (11 décembre 2026)
+
+**Résultat : sans connexion, impossible de créer une conversation sur le serveur de test.** Lors d'un essai témoin sans `auth.path`, la même création anonyme a réussi (`200`). Avec `auth.path`, elle a été refusée (`401`). Ce changement a été vérifié sur un serveur local temporaire, pas sur le chat de l'application.
+
+Le fichier [`langgraphAuth.integration.test.ts`](src/auth/langgraphAuth.integration.test.ts) contient **4 tests, tous réussis** :
+
+| Question                                                | Résultat observé                                                                                                                                                                 |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Que se passe-t-il si les paramètres Clerk manquent ?    | Le module d'authentification refuse de se charger.                                                                                                                               |
+| Un visiteur anonyme peut-il accéder aux conversations ? | Créer, chercher, compter et lire l'état renvoient `401`. La route d'information du serveur (`/info`) reste publique.                                                             |
+| Un jeton invalide donne-t-il accès au chat ?            | La création de conversation est refusée (`401`) pour les six jetons invalides testés, dont un jeton expiré.                                                                      |
+| Quelle identité reçoit l'agent ?                        | A crée sa conversation et le graphe répond avec l'identité vérifiée de A. B ne voit que sa propre conversation dans la liste et ne peut ni lire ni supprimer celle de A (`404`). |
+
+**Reproduire depuis la racine** (sans clé réelle ni chargement du `.env` du projet) :
+
+```bash
+RUN_AGENT_AUTH_INTEGRATION=1 pnpm exec vitest run src/auth/langgraphAuth.integration.test.ts --reporter=verbose
+```
+
+La commande démarre puis arrête son propre Agent Server. Sa configuration temporaire charge le module du projet `src/auth/langgraphAuth.ts` via `auth.path` ; les clés de signature et les deux utilisateurs sont simulés. Le graphe répond sans modèle et sans MongoDB. Ce résultat valide **le branchement côté serveur**, pas encore la connexion dans le navigateur, le graphe complet ni l'isolation des souvenirs. Le `langgraph.json` habituel n'est pas modifié.
+
+### Vérifications précédentes de la politique d'accès — 11 décembre 2026
+
+**18 tests réussis** : 11 tests d'intégration et 7 tests unitaires. L'idée en une phrase : _on vérifie que notre
+politique d'accès fait bien ce qu'on croit qu'elle fait, sur un vrai serveur d'agent démarré sur la machine, avec
+des jetons de test au format Clerk._
+
+Concrètement, le test démarre un véritable Agent Server LangGraph **1.8.1** sur une interface locale, avec un
+graphe minimal et deux identités fictives « A » et « B » (des jetons JWT signés par une clé éphémère, un service
+de clés publiques simulé). Aucune clé Clerk réelle, aucun modèle, aucune base MongoDB : le test ne touche ni aux
+données du projet ni à l'extérieur, tout vit dans un dossier temporaire effacé à la fin. La configuration de test
+désactive l'accès Studio spécial (`disable_studio_auth: true`), car la CLI locale accepte sinon un en-tête Studio
+sans jeton.
+
+**Ce que chaque test vérifie, en clair :**
+
+| #   | Test (fichier `agentAuth.integration.test.ts`)                                      | Ce qu'il prouve, en français                                                                                                                                                                                                          | Résultat |
+| --- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 1   | « refuse les jetons absents, invalides, expirés ou falsifiés »                      | Sans jeton, ou avec un jeton bidouillé (signature modifiée, expiré, mauvais émetteur, mauvaise origine, sujet vide), l'API refuse tout avec 401 — y compris avec l'en-tête Studio forgé                                               | ✅       |
+| 2   | « crée un thread par identité… »                                                    | A crée une conversation, B en crée une ; le propriétaire que le client prétendait (`owner: "l'autre"`) est remplacé par l'identité réellement vérifiée                                                                                | ✅       |
+| 3   | « filtre la recherche et le comptage… »                                             | La liste des conversations de A ne contient que celles de A (idem B), et demander l'autre par son identifiant ne renvoie rien                                                                                                         | ✅       |
+| 4   | « autorise les runs et la lecture de ses propres conversations »                    | Chacun peut discuter avec son agent et relire sa conversation ; le message du graphe montre bien **son** identité, pas celle qu'un client malveillant aurait glissée dans la requête                                                  | ✅       |
+| 5   | « diffuse les réponses en streaming pour le propriétaire »                          | Le streaming temps réel (SSE) marche pour le propriétaire et ne contient que ses données                                                                                                                                              | ✅       |
+| 6   | « refuse les lectures, modifications, copies et runs croisés »                      | Le cœur du test : A ne peut **ni lire, ni modifier, ni supprimer, ni copier, ni lancer un run, ni suivre le flux** d'une conversation de B — et l'inverse aussi (18 opérations testées dans chaque sens)                              | ✅       |
+| 7   | « ne laisse pas récupérer un run avec une conversation ou une identité différente » | Connaître l'identifiant d'un run d'autrui ne suffit pas à le lire ni à s'y abonner                                                                                                                                                    | ✅       |
+| 8   | « ne divulgue pas le flux sans thread pendant un run actif »                        | Cas particulier trouvé dans le serveur : un chemin de streaming sans thread répond « 200 » avec un flux vide au lieu d'un 404 ; le test vérifie qu'aucune donnée ne fuit, même pendant un run en cours                                | ✅       |
+| 9   | « applique la même politique d'accès sur le canal de protocole »                    | La commande de lecture d'état de B est refusée (`403` ou `404`). Le test ne trouve pas le texte témoin de A dans le flux observé, mais passe aussi en cas de délai dépassé : cela ne prouve pas que le canal d'événements est bloqué. | ✅       |
+| 10  | « ne change pas de conversation via un checkpoint falsifié »                        | Un identifiant de thread falsifié glissé dans un checkpoint ne change pas la conversation lue                                                                                                                                         | ✅       |
+| 11  | « empêche le remplacement du propriétaire et les créations implicites »             | Reprise d'un thread existant en le réclamant, runs sans conversation, création implicite de thread : refusés                                                                                                                          | ✅       |
+
+S'y ajoutent 7 **tests unitaires** rapides (sans serveur) : le vérificateur de jetons Clerk (`clerkToken.test.ts`)
+et la politique d'autorisation isolée (`agentAuth.test.ts`).
+
+**La mémoire suit la même logique** (fichiers `memoryIdentity.test.ts`, `memoryTools.test.ts`,
+`longTermMemoryMiddleware.test.ts`) : en mode démo local, tout le monde partage la mémoire commune et toute
+identité fournie par le client est ignorée ; en mode authentifié, seuls les souvenirs de l'identité vérifiée par
+le serveur sont lus, écrits ou supprimés — un `userId` falsifié n'atteint jamais le stockage, et une identité
+absente ou malformée fait échouer l'opération sans toucher à la base. Ce mode **n'est pas activé par défaut** :
+il ne serait sûr qu'une fois le serveur réellement protégé par l'authentification.
+
+**Particularité observée** : sur le chemin SSE `/runs/{id}/stream` sans identifiant de thread, la version locale du
+serveur peut répondre `200` avec un flux **vide** plutôt qu'un `403/404` pour un run d'autrui. Le test vérifie
+l'absence de contenu, y compris pendant un run actif ; ce n'est pas un test de charge ni une preuve couvrant toutes
+les versions du serveur.
+
+Pour reproduire les tests ciblés :
+
+```bash
+RUN_AGENT_AUTH_INTEGRATION=1 pnpm exec vitest run \
+  src/auth/agentAuth.integration.test.ts src/auth/agentAuth.test.ts src/auth/clerkToken.test.ts
+```
+
+L'isolation du canal d'événements alternatif reste non démontrée (limite du test n° 9). Restent aussi à vérifier : l'intégration réelle avec
+Clerk et le frontend, le proxy, les routes annexes, l'activation du mode mémoire authentifié avec le serveur
+protégé, les anciennes données et la persistance après redémarrage. Un essai distinct avec deux comptes Clerk
+réels a déjà confirmé en local que le compte A ne pouvait pas lire un thread de B ; voir
+[`AUTHENTIFICATION-CLERK-LANGSMITH.md`](AUTHENTIFICATION-CLERK-LANGSMITH.md).
 
 ---
 

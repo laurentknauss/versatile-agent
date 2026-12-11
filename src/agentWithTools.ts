@@ -5,8 +5,7 @@ import OpenAI from 'openai'; // important pour la moderation beforeHook avec omn
 
 import { SYSTEM_PROMPT } from './systemPrompt';
 import { ALL_TOOLS_LIST } from './tools/tools';
-import { fetchMemories, formatMemories } from './tools/memoryTools';
-import { DEFAULT_USER } from './memory/memoryStore';
+import { longTermMemoryMiddleware } from './memory/longTermMemoryMiddleware';
 import { createModelSelectionMiddleware } from './modelSelection';
 import { isModelKey, type ModelKey } from './modelKeys';
 
@@ -47,40 +46,6 @@ const moderationMiddleware = createMiddleware({
       }
     },
     canJumpTo: ['end'],
-  },
-});
-
-// Long-term memory: what the user said in past conversations is put back in front
-// of the model on every call, so it does not have to *decide* to look it up.
-// The block is appended to the system message (never injected into the message
-// history), and skipped entirely when the user has nothing stored yet.
-const RECALLED_PER_MODEL_CALL = 10;
-
-const longTermMemoryMiddleware = createMiddleware({
-  name: 'LongTermMemory',
-
-  wrapModelCall: async (request, handler) => {
-    const configurable = request.runtime.configurable as { userId?: string } | undefined;
-    const userId = configurable?.userId?.trim() || DEFAULT_USER;
-
-    let known;
-    try {
-      known = await fetchMemories(userId, { limit: RECALLED_PER_MODEL_CALL });
-    } catch {
-      // The memory store is unreachable: answer without it rather than fail the run.
-      return handler(request);
-    }
-
-    if (known.length === 0) return handler(request);
-
-    return handler({
-      ...request,
-      systemMessage: request.systemMessage.concat(
-        `\n\nWHAT YOU ALREADY KNOW ABOUT THIS USER (long-term memory, recalled across conversations):
-${formatMemories(known)}
-Use it when it is relevant. Never recite this list, and never claim to remember something that is not in it.`
-      ),
-    });
   },
 });
 

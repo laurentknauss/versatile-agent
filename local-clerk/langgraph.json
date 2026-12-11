@@ -1,0 +1,6 @@
+{
+  "node_version": "24",
+  "dependencies": [".."],
+  "graphs": { "agent": "../src/agentWithTools.ts:agent" },
+  "auth": { "path": "../src/auth/langgraphAuth.ts:auth", "disable_studio_auth": true }
+}

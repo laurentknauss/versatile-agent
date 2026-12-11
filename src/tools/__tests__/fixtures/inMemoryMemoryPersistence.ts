@@ -61,4 +61,7 @@ export class InMemoryMemoryPersistence implements MemoryPersistence {
     }
     return removed;
   }
+
+  /** Nothing to release: the double holds no connection. Data is kept. */
+  async close(): Promise<void> {}
 }

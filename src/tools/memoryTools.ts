@@ -4,12 +4,12 @@ import { z } from 'zod';
 import {
   DEFAULT_RECALL_LIMIT,
   DEFAULT_TOPIC,
-  DEFAULT_USER,
   getMemoryPersistence,
   MAX_RECALL_LIMIT,
   memoryKey,
   type MemoryRecord,
 } from '../memory/memoryStore';
+import { resolveMemoryUserId } from '../memory/memoryIdentity';
 
 /**
  * Long-term memory tools ("across-thread memory").
@@ -17,8 +17,7 @@ import {
  * The memories live in the project's own store (`src/memory/memoryStore.ts`),
  * filed as `memories/<userId>/<topic>` + a stable key — not in the graph's
  * `store`, which `langgraph dev` overwrites at load time (see the module doc).
- * The caller identity still comes from `config.configurable.userId`, the same
- * contract as before.
+ * Both tools and middleware resolve identity using the same server-mode policy.
  */
 
 interface CallerContext {
@@ -27,15 +26,13 @@ interface CallerContext {
 }
 
 const caller = (runtime: ToolRuntime<unknown, unknown>): CallerContext => {
-  const configurable = runtime.config?.configurable as
-    | { userId?: string; thread_id?: string }
-    | undefined;
-
-  const userId = configurable?.userId?.trim();
-  const threadId = configurable?.thread_id?.trim();
+  const configurable = runtime.config?.configurable;
+  const userId = resolveMemoryUserId(configurable);
+  const threadId =
+    typeof configurable?.thread_id === 'string' ? configurable.thread_id.trim() : undefined;
 
   return {
-    userId: userId || DEFAULT_USER,
+    userId,
     ...(threadId ? { threadId } : {}),
   };
 };

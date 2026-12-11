@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { readFile, stat } from 'fs/promises';
 import { resolve } from 'path';
 import { getDocumentProxy } from 'unpdf';
+import { userUploadDir } from '../auth/uploadDirectory';
+import { resolveMemoryUserId } from '../memory/memoryIdentity';
+import type { ToolRuntime } from '@langchain/core/tools';
 
 // ---------------------------------------------------------------------------
 // Garde-fous (surchargeables par variables d'environnement)
@@ -84,7 +87,7 @@ type PageText = { page: number; text: string };
 const formatBytes = (bytes: number): string =>
   bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} Ko` : `${(bytes / 1024 / 1024).toFixed(1)} Mo`;
 
-async function loadDocument(documentId: string): Promise<Uint8Array> {
+async function loadDocument(documentId: string, directory: string): Promise<Uint8Array> {
   if (!DOCUMENT_ID.test(documentId)) {
     throw new PdfToolError(
       `Invalid document identifier: "${documentId}". Pass the identifier of a document the ` +
@@ -92,7 +95,7 @@ async function loadDocument(documentId: string): Promise<Uint8Array> {
     );
   }
 
-  const absolute = resolve(uploadDir(), documentId);
+  const absolute = resolve(directory, documentId);
 
   const info = await stat(absolute).catch(() => {
     throw new PdfToolError(`Document not found: ${documentId}`);
@@ -205,14 +208,16 @@ function clampText(text: string): { text: string; truncated: boolean } {
 // Fonction exécutée par l'outil
 // ---------------------------------------------------------------------------
 
-async function readPdfContent({
-  documentId,
-  pages,
-  query,
-  contextWindow,
-}: PdfInput): Promise<string> {
+async function readPdfContent(
+  { documentId, pages, query, contextWindow }: PdfInput,
+  runtime: ToolRuntime<unknown, unknown>
+): Promise<string> {
   try {
-    const bytes = await loadDocument(documentId);
+    const directory =
+      process.env.MEMORY_IDENTITY_MODE === 'authenticated'
+        ? userUploadDir(uploadDir(), resolveMemoryUserId(runtime.config?.configurable))
+        : uploadDir();
+    const bytes = await loadDocument(documentId, directory);
     assertLooksLikePdf(bytes);
 
     const extracted = await extractPages(bytes, pages);

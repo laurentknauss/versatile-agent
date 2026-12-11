@@ -1,3 +1,4 @@
+import { ClerkProvider } from '@clerk/nextjs';
 import type { Metadata } from 'next';
 import { IBM_Plex_Mono, Inter, Poppins } from 'next/font/google';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -36,7 +37,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${inter.variable} ${ibmPlexMono.variable} ${poppins.variable} antialiased`}>
-        <TooltipProvider>{children}</TooltipProvider>
+        <ClerkProvider
+          localization={{ signIn: { start: { title: 'Sign in to Versatile Agent' } } }}
+        >
+          <TooltipProvider>{children}</TooltipProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

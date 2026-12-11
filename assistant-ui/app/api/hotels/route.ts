@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { apiSession } from '../../../lib/api-session';
 import {
   hotelDetailsResponseSchema,
   hotelSearchRequestSchema,
@@ -167,6 +168,8 @@ export async function POST(request: Request) {
   if (process.env.NODE_ENV !== 'development' || process.env.HOTEL_SEARCH_LOCAL !== 'true') {
     return Response.json({ error: 'Prototype hôtels désactivé.' }, { status: 404, headers });
   }
+  const session = await apiSession(request);
+  if (session instanceof Response) return session;
   const origin = request.headers.get('origin');
   if (origin) {
     try {

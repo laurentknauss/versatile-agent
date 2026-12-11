@@ -16,6 +16,7 @@
     "@assistant-ui/react-langgraph": "^0.14.35",
     "@assistant-ui/react-markdown": "^0.14.22",
     "@base-ui/react": "^1.7.0",
+    "@clerk/nextjs": "^7.12.4",
     "@langchain/core": "^1.2.9",
     "@langchain/langgraph-sdk": "^1.9.31",
     "@langchain/react": "^1.0.32",

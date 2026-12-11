@@ -1,17 +1,16 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { userUploadDir } from '../../../../src/auth/uploadDirectory';
+import { apiSession } from '../../../lib/api-session';
 import { type NextRequest, NextResponse } from 'next/server';
 
 // Route statique : elle a la priorité sur le proxy catch-all `api/[..._path]`.
 export const runtime = 'nodejs';
 
-// Le graphe LangGraph tourne depuis la racine du monorepo (voir langgraph.json) et lit les
-// documents depuis SON dossier d'uploads (src/tools/pdfReader.ts, même PDF_UPLOAD_DIR).
-// On écrit un cran au-dessus de assistant-ui/ : ./data/uploads/ est à la fois le dossier lu par
-// l'agent et déjà couvert par le `*.pdf` du .gitignore. La réponse ne porte que l'identifiant du
-// fichier écrit — jamais un chemin : aucun chemin ne circule dans la conversation.
+// Le serveur local du profil Clerk lit ce même répertoire, cloisonné par compte.
+// La réponse contient un identifiant de document, jamais son chemin.
 const MONOREPO_ROOT = path.resolve(process.cwd(), '..');
-const UPLOAD_DIR = process.env.PDF_UPLOAD_DIR ?? path.join(MONOREPO_ROOT, 'data', 'uploads');
+const UPLOAD_DIR = path.join(MONOREPO_ROOT, 'local-clerk', 'data', 'uploads');
 
 // Même valeur par défaut que PDF_MAX_BYTES côté agent (src/tools/pdfReader.ts).
 const MAX_BYTES = Number(process.env.PDF_MAX_BYTES ?? 26214400);
@@ -28,6 +27,8 @@ function safeFileName(name: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  const session = await apiSession(req);
+  if (session instanceof Response) return session;
   try {
     const formData = await req.formData();
     const file = formData.get('file');
@@ -59,9 +60,10 @@ export async function POST(req: NextRequest) {
     }
 
     const storedName = `${Date.now().toString(36)}-${safeFileName(upload.name)}`;
-    const absolutePath = path.join(UPLOAD_DIR, storedName);
+    const directory = userUploadDir(UPLOAD_DIR, session.userId);
+    const absolutePath = path.join(directory, storedName);
 
-    await mkdir(UPLOAD_DIR, { recursive: true });
+    await mkdir(directory, { recursive: true });
     await writeFile(absolutePath, bytes);
 
     return NextResponse.json({

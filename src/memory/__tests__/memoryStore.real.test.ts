@@ -1,7 +1,7 @@
 import { MongoClient } from 'mongodb';
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { getMemoryPersistence, memoryKey } from '../memoryStore';
+import { closeMemoryPersistence, getMemoryPersistence, memoryKey } from '../memoryStore';
 
 /**
  * Integration test against a real MongoDB — the part the in-memory double
@@ -45,9 +45,13 @@ const record = (memory: string, topic: string, minutesAgo = 0) => {
 
 afterAll(async () => {
   if (!reachable) return;
-  await persistence.remove({ userId: USER, topic: 'preferences' });
-  await persistence.remove({ userId: USER, topic: 'hobbies' });
-  await persistence.remove({ userId: USER, topic: 'work' });
+  // A fresh handle: an earlier test may have closed the module-level one.
+  const p = getMemoryPersistence();
+  await p.remove({ userId: USER, topic: 'preferences' });
+  await p.remove({ userId: USER, topic: 'hobbies' });
+  await p.remove({ userId: USER, topic: 'work' });
+  // Otherwise the open client keeps vitest's process alive.
+  await closeMemoryPersistence();
 });
 
 describe.skipIf(!reachable)('long-term memory — real MongoDB', () => {
@@ -106,5 +110,16 @@ describe.skipIf(!reachable)('long-term memory — real MongoDB', () => {
     // the remaining "prefers concise answers" memory
     expect(await persistence.remove({ userId: USER, topic: 'preferences' })).toBe(1);
     expect(await persistence.list({ userId: USER, limit: 50 })).toHaveLength(0);
+  });
+
+  it('reopens after close instead of keeping a dead client', async () => {
+    await closeMemoryPersistence();
+
+    const reopened = getMemoryPersistence();
+    expect(reopened).not.toBe(persistence);
+
+    // The point of the test: the socket is usable again, not merely that the
+    // call returns.
+    expect(Array.isArray(await reopened.list({ userId: USER, limit: 10 }))).toBe(true);
   });
 });
