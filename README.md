@@ -25,7 +25,7 @@ Ma question dans le navigateur                    Fichier à lire
 - **Un souvenir** est un fait que l’agent peut rappeler dans un autre fil du même compte. Il est conservé dans MongoDB local, base `versatile_clerk_demo`. Le code qui choisit l’utilisateur est `src/memory/memoryIdentity.ts`.
 - **Un PDF joint** est un fichier sur disque. Le chat garde son identifiant ; son texte est extrait seulement si l’outil `readPdf` est appelé.
 
-**Lancer la démo.** Depuis la racine : `pnpm dev`, puis ouvrir `http://localhost:3000`. Cette commande lance le frontend et le serveur agent authentifié sur `127.0.0.1:8125`. Le profil utilisé est `local-clerk/langgraph.json`, **pas** le `langgraph.json` racine de `pnpm dev:backend`.
+**Lancer la démo.** Depuis la racine : `pnpm dev`, puis ouvrir `http://localhost:3001`. Cette commande lance le frontend et le serveur agent authentifié sur `127.0.0.1:8125`. Le profil utilisé est `local-clerk/langgraph.json`, **pas** le `langgraph.json` racine de `pnpm dev:backend`.
 
 Sur une installation neuve : utiliser Node 24 et pnpm, lancer `pnpm install`, renseigner `.env` côté agent et `assistant-ui/.env.local` côté Clerk d’après leurs `.env.example`, et démarrer MongoDB local pour la mémoire. La démo n’utilise pas Atlas ; la connexion Clerk, les modèles, la modération et certains outils font toutefois des appels externes.
 
@@ -131,3 +131,9 @@ Les quatre outils figurent dans le code, mais **la démo Clerk n’utilise pas d
 - `randomNumberTool` (`randomNumberTool.ts`) : tire un nombre entre deux bornes. Exemple : « Tire un entier entre 1 et 6. »
 
 **Où se fait le travail ?** Le modèle choisit un outil ; le graphe exécute son code. La présentation est distincte : `assistant-ui/app/toolkit.tsx` associe certains résultats à des cartes (météo, aviation, cinéma, prix crypto, hôtels). **L’absence de carte ne signifie pas que l’outil est absent** : l’agent peut aussi répondre en texte.
+
+---
+
+## 5. Version hébergée — 22 décembre 2026
+
+L’agent est en production avec authentification **Clerk**.
