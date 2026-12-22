@@ -130,8 +130,6 @@ Les quatre outils figurent dans le code, mais **la démo Clerk n’utilise pas d
 - `currentTime` (`currentTimeTool.ts`) : donne l’heure **du serveur** au format heures:minutes:secondes ; ce n’est pas une recherche de fuseau horaire.
 - `randomNumberTool` (`randomNumberTool.ts`) : tire un nombre entre deux bornes. Exemple : « Tire un entier entre 1 et 6. »
 
-**Où se fait le travail ?** Le modèle choisit un outil ; le graphe exécute son code. La présentation est distincte : `assistant-ui/app/toolkit.tsx` associe certains résultats à des cartes (météo, aviation, cinéma, prix crypto, hôtels). **L’absence de carte ne signifie pas que l’outil est absent** : l’agent peut aussi répondre en texte.
-
 ---
 
 ## 5. Version hébergée — 22 décembre 2026
