@@ -3,8 +3,14 @@ import { apiError, apiSession, privateHeaders } from '../../../lib/api-session';
 
 export const runtime = 'nodejs';
 
-// Demo only: never send a user's JWT to the remote URL from an existing .env.local.
-const agent = 'http://127.0.0.1:8125';
+// Local development uses the isolated local Agent Server. A deployed frontend
+// must explicitly name its remote Agent Server; never reuse a remote URL from
+// the developer's .env.local.
+const agent =
+  process.env.NODE_ENV === 'production'
+    ? process.env.LANGGRAPH_API_URL?.replace(/\/+$/, '')
+    : 'http://127.0.0.1:8125';
+if (!agent) throw new Error('LANGGRAPH_API_URL is required in production');
 const thread = '/threads/[0-9a-f-]{36}';
 const chatRoutes: Record<string, RegExp> = {
   GET: new RegExp(`^${thread}(?:/state|/runs/[0-9a-f-]{36}/stream)?$`, 'i'),
